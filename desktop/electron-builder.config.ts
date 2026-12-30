@@ -1,6 +1,10 @@
-/** electron-builder's configuration (`scripts/package.mjs`). It signs and publishes nothing. */
+/**
+ * electron-builder's configuration (`scripts/package.mjs`). It signs only where the environment has
+ * the credentials (`signing-plan.ts`), and publishes nothing.
+ */
 import { readFileSync } from 'node:fs'
 import type { Configuration } from 'electron-builder'
+import { macSigning, windowsSigning } from './signing-plan.ts'
 
 const root = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 
@@ -39,10 +43,7 @@ const config: Configuration = {
     icon: 'icon.png',
     minimumSystemVersion: '11.0',
     target: [{ target: 'dmg', arch: ['universal'] }],
-    identity: '-',
-    hardenedRuntime: false,
-    gatekeeperAssess: false,
-    notarize: false,
+    ...macSigning(process.env),
     fileAssociations: [
       auxxAssociation,
       { ext: 'pdf', name: 'PDF document', role: 'Editor', rank: 'Default' },
@@ -52,6 +53,7 @@ const config: Configuration = {
     icon: 'icon-win.png',
     target: [{ target: 'nsis', arch: ['x64'] }],
     fileAssociations: [auxxAssociation],
+    azureSignOptions: windowsSigning(process.env),
   },
   nsis: {
     oneClick: true,

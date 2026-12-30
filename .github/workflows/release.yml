@@ -1,0 +1,172 @@
+name: Release
+# A version tag (vX.Y.Z) tests the code, builds, signs and checks the installers, and puts them in a
+# DRAFT release for a maintainer to test and publish. A platform whose signing credentials are
+# missing fails and is left out; nothing unsigned ever reaches a release.
+#
+# Run by hand from a branch, it builds unsigned installers to try out, kept as workflow artifacts.
+# Such a run has no access to the signing credentials: they belong to the `release` environment,
+# which only a tag uses. It never runs for pull requests.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: The tag is this version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::package.json is $version, the tag is $GITHUB_REF_NAME"
+            exit 1
+          fi
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22.18.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm test:desktop
+
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 60
+    environment: ${{ github.ref_type == 'tag' && 'release' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22.18.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Package, unsigned
+        if: github.ref_type != 'tag'
+        run: pnpm package
+      # Only this step sees the credentials, after the packages are installed and the app is built.
+      - name: Package, sign and notarize
+        if: github.ref_type == 'tag'
+        env:
+          CSC_LINK: ${{ secrets.APPLE_DEVELOPER_ID_P12_BASE64 }}
+          CSC_KEY_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_P12_PASSWORD }}
+          API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          if [ -n "$API_KEY_P8" ]; then
+            export APPLE_API_KEY="$RUNNER_TEMP/notary.p8"
+            trap 'rm -f "$APPLE_API_KEY"' EXIT
+            (umask 077 && printf '%s\n' "$API_KEY_P8" > "$APPLE_API_KEY")
+          fi
+          unset API_KEY_P8
+          pnpm package --release
+      - name: Check the signature and notarization
+        if: github.ref_type == 'tag'
+        run: |
+          app="release/mac-universal/Auxx PDF.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          xcrun stapler validate "$app"
+          spctl --assess --type execute --verbose=4 "$app"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: installer-macos
+          path: release/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    environment: ${{ github.ref_type == 'tag' && 'release' || '' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22.18.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Package, unsigned
+        if: github.ref_type != 'tag'
+        run: pnpm package
+      - name: Package and sign
+        if: github.ref_type == 'tag'
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_TRUSTED_SIGNING_ENDPOINT: ${{ vars.AZURE_TRUSTED_SIGNING_ENDPOINT }}
+          AZURE_TRUSTED_SIGNING_ACCOUNT: ${{ vars.AZURE_TRUSTED_SIGNING_ACCOUNT }}
+          AZURE_TRUSTED_SIGNING_PROFILE: ${{ vars.AZURE_TRUSTED_SIGNING_PROFILE }}
+          AZURE_TRUSTED_SIGNING_PUBLISHER: ${{ vars.AZURE_TRUSTED_SIGNING_PUBLISHER }}
+        run: pnpm package --release
+      - name: Check the signatures
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem release/*.exe) + @(Get-Item 'release/win-unpacked/Auxx PDF.exe')
+          foreach ($file in $files) {
+            $signature = Get-AuthenticodeSignature $file.FullName
+            if ($signature.Status -ne 'Valid') { throw "$($file.Name): $($signature.Status)" }
+            "$($file.Name): $($signature.SignerCertificate.Subject)"
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: installer-windows
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  draft:
+    needs: [test, macos, windows]
+    # Each platform on its own: one that could not be signed does not hold back the other.
+    if: >-
+      !cancelled() && github.ref_type == 'tag' && needs.test.result == 'success' &&
+      (needs.macos.result == 'success' || needs.windows.result == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: installer-*
+          path: installers
+          merge-multiple: true
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd installers
+          sha256sum -- * > ../SHA256SUMS.txt
+          mv ../SHA256SUMS.txt .
+          draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null || true)
+          if [ "$draft" = "false" ]; then
+            echo "::error::$GITHUB_REF_NAME is already published; its files are not replaced. Tag a new version."
+            exit 1
+          fi
+          if [ -z "$draft" ]; then
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Auxx PDF ${GITHUB_REF_NAME#v}" --generate-notes
+          fi
+          gh release upload "$GITHUB_REF_NAME" --clobber -- *
+          { echo "Drafted $GITHUB_REF_NAME with:"; echo; sed 's/^/    /' SHA256SUMS.txt; } >> "$GITHUB_STEP_SUMMARY"
