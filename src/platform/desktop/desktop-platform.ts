@@ -103,7 +103,7 @@ export async function desktopPlatform(
   cloudOptions: DesktopCloudOptions | null = null,
 ): Promise<Platform> {
   const bridge = desktopBridge(candidate)
-  const { updates, defaultPdfApp, tileWindows } = bridge
+  const { updates, newVersion, defaultPdfApp, tileWindows } = bridge
   const working = await bridge.documents.loadWorkingCopies()
   const storage = openWorkingCopies(bridge.documents, working)
   // Document windows (DW3): other windows' writes come in as they are made.
@@ -191,6 +191,7 @@ export async function desktopPlatform(
     documentFiles,
     imports: browserImportHost(),
     ...(updates ? { updates } : {}),
+    ...(newVersion ? { newVersion } : {}),
     ...(defaultPdfApp ? { defaultPdfApp } : {}),
     ...(tileWindows ? { tileWindows: desktopTileWindows(tileWindows) } : {}),
     ...(documentWindows ? { documentWindows } : {}),

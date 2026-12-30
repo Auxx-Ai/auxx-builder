@@ -5,7 +5,7 @@ Open source PDF markup and quantity takeoff for construction drawings. It runs o
 ![Auxx PDF with a floor plan: a measured area, two walls, a callout and the markups list](docs/auxx-pdf.webp)
 
 - **Local.** Your drawings stay on your computer. There is no account and no cloud service.
-- **Private.** Nothing about your use is sent anywhere unless you turn it on.
+- **Private.** Nothing about your use is sent anywhere unless you turn it on. An installed app asks GitHub once a day whether there is a new version; you can turn that off in Settings.
 - **Works with AI apps you already have.** Claude Desktop, Claude Code, Codex and other apps that support MCP can read and mark up the drawings you have open, if you allow it.
 
 ## What it does

@@ -26,6 +26,7 @@ import type {
 } from '../../src/platform/desktop/bridge-types.ts'
 import type { DefaultPdfAppHost } from '../../src/platform/default-pdf-app.ts'
 import type { TileWindowPlacement } from '../../src/app-windows/tile-window-host.ts'
+import type { NewVersionHost } from '../../src/platform/new-version.ts'
 import type { UpdateHost, UpdateStatus } from '../../src/platform/update-status.ts'
 import { AGENT_CHANNELS as A, type AgentRendererRequest } from '../main/agent-channels.ts'
 import { APP_VERSION_ARGUMENT } from '../main/arguments.ts'
@@ -42,6 +43,7 @@ import type {
 } from '../../src/app-windows/document-window-host.ts'
 import { PROJECT_FOLDER_CHANNELS as PF } from '../main/project-folder-channels.ts'
 import { TILE_WINDOW_CHANNELS as T } from '../main/tile-windows-policy.ts'
+import { NEW_VERSION_ARGUMENT, NEW_VERSION_CHANNELS } from '../main/new-version-policy.ts'
 import { UPDATE_CHANNELS, UPDATES_ARGUMENT } from '../main/update-policy.ts'
 
 function argument(prefix: string): string | undefined {
@@ -196,6 +198,28 @@ function updatesBridge(): UpdateHost | undefined {
 }
 
 const updates = updatesBridge()
+
+// --- New version notice ---
+/** Only when the main process looks for new versions (packaged Auxx PDF as its own app). */
+function newVersionBridge(): NewVersionHost | undefined {
+  if (!process.argv.includes(NEW_VERSION_ARGUMENT)) return undefined
+  return Object.freeze({
+    found: () => ipcRenderer.invoke(NEW_VERSION_CHANNELS.found),
+    subscribe(listener: (version: string | null) => void) {
+      const handler = (_event: Electron.IpcRendererEvent, version: string | null) =>
+        listener(version)
+      ipcRenderer.on(NEW_VERSION_CHANNELS.changed, handler)
+      return () => {
+        ipcRenderer.removeListener(NEW_VERSION_CHANNELS.changed, handler)
+      }
+    },
+    enabled: () => ipcRenderer.invoke(NEW_VERSION_CHANNELS.enabled),
+    setEnabled: (enabled: boolean) => ipcRenderer.invoke(NEW_VERSION_CHANNELS.setEnabled, enabled),
+    openDownload: () => ipcRenderer.invoke(NEW_VERSION_CHANNELS.openDownload),
+  })
+}
+
+const newVersion = newVersionBridge()
 
 // --- Default PDF app ---
 /** Which app opens PDFs and Make default, on macOS and Windows only. */
@@ -408,6 +432,7 @@ const bridge: AuxxDesktopBridge = Object.freeze({
   agent: Object.freeze(agent),
   tileWindows: Object.freeze(tileWindows),
   ...(updates ? { updates } : {}),
+  ...(newVersion ? { newVersion } : {}),
   ...(defaultPdfApp ? { defaultPdfApp } : {}),
   ...(cloud ? { cloud } : {}),
   ...(windows ? { windows } : {}),

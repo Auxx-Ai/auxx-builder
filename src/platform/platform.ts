@@ -58,6 +58,7 @@ import type { EncodedRaster, RasterEncoding, RasterSize } from './raster'
 import type { DefaultPdfAppHost } from './default-pdf-app'
 import type { TileWindowHost } from '../app-windows/tile-window-host'
 import type { DocumentWindowHost } from '../app-windows/document-window-host'
+import type { NewVersionHost } from './new-version'
 import type { UpdateHost } from './update-status'
 import type { ProjectFolderHost } from './project-folder-host'
 
@@ -742,6 +743,8 @@ export interface Platform {
   readonly imports: ImportHost
   /** The app's self-update (plan D8); present exactly when `capabilities.autoUpdate`. */
   readonly updates?: UpdateHost
+  /** Says that a newer version can be downloaded; an app that does not update itself. */
+  readonly newVersion?: NewVersionHost
   /** Which app opens PDFs on this computer and Make default; desktop on macOS and Windows. */
   readonly defaultPdfApp?: DefaultPdfAppHost
   /**

@@ -3,7 +3,7 @@
  * Auxx PDF as its own app; every other build, and the tests, are the full app. What only the full
  * app has (the cloud account, the structural solver, updates) is handed over by its entry
  * (`main-builder.ts`) before `main.ts` runs, so the open app's entry (`main-pdf.ts`) loads none of
- * it.
+ * it; that one hands over its new version notice (`pdf-parts.ts`).
  */
 import type { BrowserWindow } from 'electron'
 
@@ -20,6 +20,8 @@ export interface DesktopParts {
   apiBase: string | null
   /** The updater runs in this build. */
   updates: boolean
+  /** The app looks for new versions and says so, without installing them (`new-version.ts`). */
+  newVersion?: boolean
   /** Installs the parts' own IPC, once the single-instance lock is held. */
   install(host: {
     origins: readonly string[]

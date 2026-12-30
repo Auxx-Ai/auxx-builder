@@ -16,11 +16,13 @@ import { setAnalyticsOffer, startAnalytics } from '../analytics'
 import { APP_VERSION } from '../config/app-info'
 import { desktopPlatform } from '../platform/desktop/desktop-platform'
 import { PlatformProvider, usePlatform } from '../platform/platform-context'
+import { PreferencePageExtrasProvider } from '../shell/ui/preferences/page-extras'
 import { toast } from '../ui/components/sonner'
 import { TooltipProvider } from '../ui/components/tooltip'
 import { guardCanvasClicks } from '../ui/lib/covered-press'
 import { restoreTheme } from '../ui/lib/theme'
 import { AgentEndpoint } from './agent-endpoint'
+import { NewVersionSection } from './new-version-section'
 import { reportWindow } from './report-window'
 import { pdfAppRoutes } from './routes'
 import '../ui/theme.css'
@@ -50,6 +52,8 @@ function PageHosts() {
   return <AgentEndpoint />
 }
 
+const PREFERENCE_EXTRAS = { general: <NewVersionSection /> }
+
 void desktopPlatform().then((platform) => {
   reportWindow(platform)
   document.documentElement.classList.toggle('is-mac', /Mac/.test(navigator.userAgent))
@@ -60,7 +64,9 @@ void desktopPlatform().then((platform) => {
       <PlatformProvider platform={platform}>
         <TooltipProvider delayDuration={300}>
           <PageHosts />
-          {pdfAppRoutes(platform)}
+          <PreferencePageExtrasProvider extras={PREFERENCE_EXTRAS}>
+            {pdfAppRoutes(platform)}
+          </PreferencePageExtrasProvider>
         </TooltipProvider>
       </PlatformProvider>
     </React.StrictMode>,

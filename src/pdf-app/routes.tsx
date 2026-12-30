@@ -89,6 +89,7 @@ import { rememberedRecentRefs } from '../ui/recent-documents'
 import { sheetFileTargetIn } from '../ui/sheet-file-target'
 import { AboutHost } from './about-host'
 import { AgentTools } from './agent-tools'
+import { NewVersionNotice } from './new-version-notice'
 import { PdfLends } from './pdf-lends'
 import { StartPage } from './start-page'
 
@@ -452,6 +453,7 @@ const rootRoute = createRootRouteWithContext<{ platform: Platform }>()({
       <ProjectTabsInAddress />
       <AgentTools />
       <AboutHost />
+      <NewVersionNotice />
     </>
   ),
   notFoundComponent: StartPage,

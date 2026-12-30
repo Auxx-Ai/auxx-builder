@@ -97,6 +97,7 @@ import {
   trayIconPng,
   trayMenuTemplate,
 } from './tray.ts'
+import { NEW_VERSION_ARGUMENT } from './new-version-policy.ts'
 import { UPDATES_ARGUMENT } from './update-policy.ts'
 import {
   createWindowOpenGuard,
@@ -110,7 +111,7 @@ const RENDERER_ROOT = join(__dirname, '..', 'renderer')
 const PRELOAD = join(__dirname, '..', 'preload', 'preload.cjs')
 const DEV_URL = process.env.AUXX_DESKTOP_DEV_URL || undefined
 const ORIGINS = appOrigins(DEV_URL)
-// --- The full app's cloud, solver and updates: `builder-parts.ts`, none in Auxx PDF ---
+// --- The full app's cloud, solver and updates: `builder-parts.ts`; Auxx PDF's: `pdf-parts.ts` ---
 const PARTS = desktopParts()
 const API_BASE = PARTS?.apiBase ?? null
 const CSP = contentSecurityPolicy(API_BASE)
@@ -381,6 +382,7 @@ function createWindow(
       additionalArguments: [
         `${APP_VERSION_ARGUMENT}${app.getVersion()}`,
         ...(UPDATES ? [UPDATES_ARGUMENT] : []),
+        ...(PARTS?.newVersion ? [NEW_VERSION_ARGUMENT] : []),
         ...(DEFAULT_PDF_APP ? [DEFAULT_APP_ARGUMENT] : []),
         ...(API_BASE ? [`${API_BASE_ARGUMENT}${API_BASE}`] : []),
         `${WINDOW_ID_ARGUMENT}${windowId}`,
@@ -611,7 +613,7 @@ if (!app.requestSingleInstanceLock()) {
     entries: () => documentWindows.registry.entries(),
     onChange: (listener) => documentWindows.onChange(listener),
   })
-  // The full app's cloud account and structural solver (AMS-6A).
+  // The full app's cloud account and solver (AMS-6A); Auxx PDF's new version notice.
   PARTS?.install({
     origins: ORIGINS,
     getWindow: mainWindow,

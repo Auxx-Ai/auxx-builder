@@ -27,6 +27,7 @@ import type { WindowBounds } from '../../app-windows/window-bounds'
 import type { DefaultPdfAppHost } from '../default-pdf-app'
 import type { AgentClientSetupHost } from '../agent-clients'
 import type { TileWindowDisplay, TileWindowPlacement } from '../../app-windows/tile-window-host'
+import type { NewVersionHost } from '../new-version'
 import type { UpdateHost } from '../update-status'
 import type {
   ExistingFilesChoice,
@@ -67,6 +68,8 @@ export interface AuxxDesktopBridge {
   // --- Updates ---
   /** The self-update (plan D8): present only in a packaged app with updates enabled. */
   readonly updates?: UpdateHost
+  /** The new version notice: present only in packaged Auxx PDF as its own app. */
+  readonly newVersion?: NewVersionHost
 
   // --- Default PDF app ---
   /** Which app opens PDFs and Make default: present on macOS and Windows. */
