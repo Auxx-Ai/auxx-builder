@@ -2,7 +2,7 @@
 
 Open source PDF markup and quantity takeoff for construction drawings. It runs on your own computer, on macOS and Windows.
 
-<!-- SCREENSHOT: a drawing with clouds, dimensions and a takeoff. Added before launch. -->
+![Auxx PDF with a floor plan: a measured area, two walls, a callout and the markups list](docs/auxx-pdf.webp)
 
 - **Local.** Your drawings stay on your computer. There is no account and no cloud service.
 - **Private.** Nothing about your use is sent anywhere unless you turn it on.
@@ -36,8 +36,6 @@ Open source PDF markup and quantity takeoff for construction drawings. It runs o
 Automatic results such as room detection, symbol search and OCR can be wrong. Check quantities before you rely on them.
 
 ## Download
-
-<!-- RELEASE LINKS: added with the first signed release. -->
 
 The first release is on its way. Until then, build it from source.
 
