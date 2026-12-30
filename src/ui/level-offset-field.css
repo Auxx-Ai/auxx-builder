@@ -1,0 +1,172 @@
+/*
+ * The level + offset field and the extent chip (level-offset-field.tsx): one bordered 24 px control
+ *    on the bar's field tokens, its segments joined by a divider, and a chip that opens the extent
+ *    editor.
+ */
+.level-offset-field {
+  --action-bar-field-width: auto;
+}
+.level-offset-control {
+  display: inline-flex;
+  align-items: stretch;
+  height: 24px;
+  border: 1px solid rgb(var(--action-bar-field-border));
+  border-radius: 8px;
+  background: rgb(var(--action-bar-field));
+}
+.level-offset-control:focus-within {
+  border-color: rgb(var(--action-bar-field-focus));
+}
+.level-offset-control > .level-offset-picker {
+  width: auto;
+  min-width: 112px;
+  max-width: 180px;
+  height: 22px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px 0 0 7px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--foreground);
+  font-size: 12px;
+}
+.level-offset-control > .level-offset-picker:only-child {
+  border-radius: 7px;
+}
+.level-offset-control > .level-offset-picker:hover:not(:disabled) {
+  background: var(--action-bar-hover);
+}
+.level-offset-control > .level-offset-picker:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.level-offset-segment {
+  --action-bar-field-width: 84px;
+  display: inline-flex;
+  align-items: center;
+  border-left: 1px solid rgb(var(--action-bar-field-border));
+}
+.level-offset-segment:first-child {
+  border-left: 0;
+}
+.level-offset-segment > .action-bar-field {
+  gap: 0;
+  height: 22px;
+}
+/* The segment's input sits inside the joined control: no border or radius of its own. */
+.level-offset-segment > .action-bar-field > .builder-field-input {
+  height: 22px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: right;
+}
+.level-offset-segment:last-child > .action-bar-field > .builder-field-input {
+  border-radius: 0 7px 7px 0;
+}
+.level-offset-segment > .action-bar-field > .builder-field-input:focus-visible {
+  border: 0;
+}
+/* A zero offset reads muted, so a set one stands out. */
+.level-offset-segment[data-zero] input {
+  color: var(--muted-foreground);
+}
+.level-offset-height-icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-left: 6px;
+  color: var(--action-bar-accent);
+}
+
+/* The extent chip: the summary as one bar field. */
+.extent-chip-field {
+  --action-bar-field-width: auto;
+}
+.extent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 360px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid rgb(var(--action-bar-field-border));
+  border-radius: 8px;
+  background: rgb(var(--action-bar-field));
+  color: var(--foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.extent-chip:hover {
+  background: var(--action-bar-hover);
+}
+.extent-chip:focus-visible {
+  border-color: rgb(var(--action-bar-field-focus));
+  outline: none;
+}
+.extent-chip svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--action-bar-accent);
+}
+.extent-chip .extent-chip-chevron {
+  width: 12px;
+  height: 12px;
+  color: currentColor;
+  opacity: 0.5;
+}
+.extent-chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * The extent editor (LO2): a field panel of the Top and Base level + offset rows and the resolved
+ *    height, the section to its right, laid out as the joint chip's popover (wall-joint-chip.css).
+ */
+.extent-editor-body {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.extent-editor-panel {
+  width: 360px;
+}
+.extent-editor-readout {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.extent-section {
+  flex: none;
+  align-self: center;
+  overflow: visible;
+}
+.extent-section-level line {
+  stroke: var(--muted-foreground);
+  stroke-dasharray: 3 3;
+  stroke-width: 1;
+}
+.extent-section-level text {
+  fill: var(--muted-foreground);
+  font-size: 9px;
+}
+.extent-section-body {
+  fill: color-mix(in oklab, var(--action-bar-accent) 25%, transparent);
+  stroke: var(--action-bar-accent);
+  stroke-width: 1.5;
+}
+.extent-section-handle {
+  fill: var(--action-bar-accent);
+  cursor: ns-resize;
+  touch-action: none;
+}
+.extent-section-handle[data-disabled] {
+  cursor: default;
+  opacity: 0.4;
+}

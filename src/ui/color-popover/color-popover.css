@@ -1,0 +1,18 @@
+/* With a finger: ten colors share the popover's width, and it scrolls where the window is lower. */
+html[data-pointer-kind="touch"] [data-color-popover][data-color-popover] {
+  width: min(23rem, calc(100vw - 16px));
+  max-height: var(--radix-popover-content-available-height, calc(100dvh - 16px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  & [role="gridcell"] {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  & [role="gridcell"] button[data-swatch-index][data-swatch-index] {
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    min-height: 36px;
+  }
+}

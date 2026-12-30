@@ -1,0 +1,50 @@
+/* Sidebar dialogs (Types, Visibility/Graphics, View templates) on a phone and a tablet. */
+
+/* On a phone an opened page's header has room for its own name; Back goes up. */
+html[data-device="phone"]
+  [data-slot="dialog-sidebar-crumbs"]:has(> button[aria-label^="Back"])
+  > :not(:first-child, :last-child) {
+  display: none;
+}
+
+/* While a name is edited there, its field takes the header's room. */
+html[data-device="phone"]
+  [data-slot="dialog-content"]
+  [class~="h-[30px]"]:has(> [class~="truncate"] input)
+  > [class~="sm:hidden"]:first-child {
+  display: none;
+}
+
+/* A sidebar row's + shows without a hover, so its name needs more room beside it. */
+html[data-device="tablet"][data-pointer-kind="touch"] [data-slot="dialog-sidebar-column"] {
+  min-width: 212px;
+}
+
+/* A card list's grip takes a finger. */
+html[data-pointer-kind="touch"] [data-slot="card-list-row"] [data-list-drag-handle]::after {
+  position: absolute;
+  inset: -10px -8px -10px -10px;
+  content: "";
+}
+
+/* On an upright phone the bar's picker names the page, so the crumbs show only for the way back. */
+@media (width < 640px) {
+  html[data-device="phone"]
+    [data-slot="dialog-sidebar-pane"]
+    [class~="sm:hidden"]:has([role="combobox"])
+    ~ div:has(> [data-slot="dialog-sidebar-crumbs"]) {
+    flex: 0 1 auto;
+    min-width: 0;
+
+    & > [data-slot="dialog-sidebar-crumbs"]:not(:has(> button[aria-label^="Back"])) {
+      display: none;
+    }
+  }
+  html[data-device="phone"]
+    [data-slot="dialog-sidebar-pane"]
+    > div
+    > [class~="h-[30px]"]:first-child
+    > .dialog-sidebar-pane-toolbar-scroll {
+    margin-inline-start: auto;
+  }
+}

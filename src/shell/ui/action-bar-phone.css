@@ -1,0 +1,331 @@
+/*
+ * The action bar on a phone (action-bar-phone.tsx): a block along the canvas's bottom edge, over
+ *    the canvas (never resizing it). Its height is published as `--phone-action-bar-height`.
+ */
+.editor-action-status.phone-action-bar {
+  top: auto;
+  bottom: 0;
+  z-index: var(--z-control-toolbar);
+  border-top: 1px solid var(--action-bar-border);
+  border-bottom: 0;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: normal;
+  box-shadow: 0 -3px 12px rgb(0 0 0 / 0.08);
+}
+.phone-action-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 52px;
+  padding: 4px 8px;
+}
+/* The text gives way to a few words, then the buttons take a line of their own and fill it. */
+.phone-action-text {
+  flex: 9999 1 150px;
+  min-width: 0;
+}
+.phone-action-text .editor-action-status-title {
+  display: block;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phone-action-hint,
+.phone-action-text:not(:has(.phone-action-hint)) .editor-action-status-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+.phone-action-hint {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 15px;
+}
+.phone-action-hint {
+  -webkit-line-clamp: 3;
+}
+.phone-action-hint:has([role="alert"]) {
+  -webkit-line-clamp: 5;
+}
+.phone-action-buttons,
+.phone-action-buttons :is(.editor-action-status-touch-keys, .touch-selection-actions) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+/* A selection's bar has no hint: its name, two lines at most, beside the icons on one line. */
+.phone-action-text:not(:has(.phone-action-hint)) {
+  flex-basis: 72px;
+}
+.phone-action-buttons:has(.touch-selection-actions),
+.phone-action-buttons .touch-selection-actions {
+  gap: 0;
+}
+.phone-action-buttons {
+  flex: 1 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+}
+/* A sketch session has the most buttons: tighter, Back as its icon, so they stay on one line. */
+.phone-action-buttons:has(.editor-action-status-history) {
+  gap: 2px;
+}
+/* While a chain runs, Back takes its points back: no Undo and Redo, so Finish fits the line. */
+.phone-action-buttons:has([data-touch-key="enter"]) .editor-action-status-history {
+  display: none;
+}
+/* Every button of the bar is a finger's size and shows its words. */
+.phone-action-bar button:not([role="switch"], [role="checkbox"]) {
+  height: 44px;
+  min-width: 44px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.phone-action-bar button svg {
+  width: 18px;
+  height: 18px;
+}
+.phone-action-bar .editor-touch-key::after {
+  content: none;
+}
+.phone-action-options-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--action-bar-ink);
+}
+.phone-action-options-toggle[aria-expanded="true"] {
+  background: var(--action-bar-active);
+}
+html[data-device="phone"] .phone-action-bar button:has(svg) .editor-action-status-text {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+}
+/* Rotate is its icon alone; Back, Cancel and Finish keep their words. */
+html[data-device="phone"]
+  .phone-action-bar
+  :is(
+    [data-touch-key="rotate"],
+    .phone-action-buttons:has(.editor-action-status-history) [data-touch-key="back"]
+  ):has(svg)
+  .editor-action-status-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+html[data-device="phone"]
+  .phone-action-bar:not(.compact)
+  :is(.editor-action-status-cancel, .editor-action-status-accept):not(.editor-touch-key) {
+  min-width: 72px;
+  padding-inline: 8px;
+}
+@media (max-width: 374px) {
+  html[data-device="phone"]
+    .phone-action-buttons:has(.editor-action-status-history)
+    button[data-slot^="button"],
+  .phone-action-buttons:has(.editor-action-status-history) .phone-action-options-toggle {
+    min-width: 40px;
+    padding-inline: 6px;
+  }
+}
+/* The Options panel: every field of the desktop's rows on a wrapping grid, scrolled when long. */
+.phone-action-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-height: min(45vh, 320px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  border-bottom: 1px solid color-mix(in oklab, var(--action-bar-border) 60%, transparent);
+}
+.phone-action-options[hidden] {
+  display: none;
+}
+.phone-action-options
+  :is(
+    .editor-action-status-group,
+    .editor-action-status-modes,
+    .editor-action-status-options,
+    .editor-action-status-commands
+  ) {
+  display: contents;
+}
+.phone-action-options [data-insertion-mode-divider] {
+  display: none;
+}
+.phone-action-options > :is(button, span:has(> button)),
+.phone-action-options .editor-action-status-group > :is(button, span:has(> button)) {
+  flex: 1 0 auto;
+  background: color-mix(in oklab, var(--action-bar-ink) 6%, transparent);
+}
+.phone-action-options .action-bar-field {
+  flex: 1 1 150px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  min-width: 0;
+  height: auto;
+  min-height: 44px;
+  font-size: 13px;
+}
+.phone-action-options
+  .action-bar-field:has(
+    [data-type-select],
+    [data-option-picker="wide"],
+    [role="group"],
+    [role="radiogroup"]
+  ) {
+  flex-basis: 100%;
+}
+.phone-action-options
+  .action-bar-field
+  :is(input:not([type="range"]), [role="combobox"], [data-type-select], .level-offset-control) {
+  flex: 1 1 88px;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  height: 44px;
+  border-radius: 10px;
+}
+/* 16 px: a smaller field makes iOS zoom the page as it takes the focus. */
+.phone-action-options .action-bar-field input:not([type="range"]) {
+  font-size: 16px;
+}
+.phone-action-options .action-bar-field button {
+  font-size: 14px;
+}
+.phone-action-options .action-bar-field.level-offset-field {
+  flex-basis: 260px;
+}
+.phone-action-options .level-offset-control {
+  display: flex;
+  & > .level-offset-picker {
+    height: 42px;
+    max-width: none;
+  }
+  & .level-offset-segment {
+    flex: 1 1 88px;
+    min-width: 0;
+  }
+  & .action-bar-field {
+    flex: 1;
+    flex-wrap: nowrap;
+    min-height: 0;
+  }
+  & .builder-field-input.builder-field-input {
+    height: 42px;
+  }
+}
+.phone-action-options .extent-chip {
+  height: 44px;
+  max-width: 100%;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.phone-action-options .action-bar-slider {
+  flex: 1;
+  min-width: 88px;
+}
+/* The panel stands where the scene toolbar would. */
+body:has(.phone-action-options:not([hidden])) .scene-toolbar {
+  visibility: hidden;
+}
+/* Keys a finger cannot press: no chords on a bar in touch mode. */
+html[data-pointer-kind="touch"] .editor-action-status [data-slot^="kbd"],
+html[data-pointer-kind="touch"] .editor-action-status kbd {
+  display: none;
+}
+/* A phone on its side: the bar leaves the scene toolbar's column at the left edge. */
+@media (orientation: landscape) {
+  html[data-device="phone"] .phone-action-bar {
+    left: 60px;
+    border-left: 1px solid var(--action-bar-border);
+    border-top-left-radius: 12px;
+  }
+  .phone-action-options {
+    max-height: 40vh;
+  }
+}
+/* The bar no longer covers the canvas's top on a phone. */
+html[data-device="phone"] .workspace-tile-surface.workspace-tile-surface,
+html[data-device="phone"] .scene-area.scene-area {
+  --editor-action-bar-height: 0px;
+}
+
+/* Only the snap angle was in it, which the canvas toolbar shows. */
+.editor-action-status-snap:empty {
+  display: none;
+}
+
+/* A tablet keeps the bar at the top, in rows a finger can hit, the hint on three lines at most. */
+html[data-device="tablet"]
+:is(.workspace-tile-surface, .scene-area):has(.editor-action-status:not(.estimate-selection-bar)) {
+  --editor-action-bar-height: 53px;
+}
+html[data-device="tablet"]
+  :is(.workspace-tile-surface, .scene-area):has(
+    .editor-action-status[data-rows="2"]:not(.estimate-selection-bar)
+  ) {
+  --editor-action-bar-height: 105px;
+}
+html[data-device="tablet"] .editor-action-status:not(.estimate-selection-bar) {
+  & .editor-action-status-context,
+  & .editor-action-status-options-row {
+    height: 52px;
+  }
+  & .editor-action-status-description > .editor-action-status-prompt {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-height: 15px;
+    white-space: normal;
+  }
+  & button:not([role="switch"], [role="checkbox"], [role="radio"]) {
+    height: 44px;
+    min-width: 44px;
+    border-radius: 10px;
+  }
+  & .action-bar-field {
+    height: 44px;
+  }
+  & .action-bar-field :is(input:not([type="range"]), [role="combobox"], [data-type-select]) {
+    height: 40px;
+  }
+  & .level-offset-control {
+    height: 40px;
+    & > .level-offset-picker,
+    & .action-bar-field,
+    & .builder-field-input.builder-field-input {
+      height: 38px;
+      min-height: 0;
+    }
+  }
+  & .extent-chip {
+    height: 40px;
+  }
+  & .editor-touch-key::after {
+    content: none;
+  }
+  /* The keys a finger lacks keep their words: an arrow or a check alone says nothing. */
+  & .editor-touch-key:has(svg) .editor-action-status-text {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+}

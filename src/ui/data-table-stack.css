@@ -1,0 +1,198 @@
+/* A table as a list of rows on a phone (data-table-stack.tsx). */
+.data-table-stack {
+  margin-inline: -12px;
+  border-block: 1px solid var(--border);
+
+  & table,
+  & tbody {
+    display: block;
+  }
+  & colgroup,
+  & thead {
+    display: none;
+  }
+  & tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+    align-items: center;
+    padding-inline: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  & tbody:last-child > tr:last-child {
+    border-bottom: 0;
+  }
+  & tr[data-stack-open] {
+    padding-bottom: 8px;
+
+    &:has([aria-expanded="true"].data-table-stack-toggle) {
+      background: var(--accent);
+    }
+  }
+  & tr > * {
+    position: static;
+    min-width: 0;
+    border: 0;
+    background: none;
+  }
+  & tr > th {
+    position: relative;
+    display: flex;
+    grid-row: 1;
+    align-items: center;
+    min-height: 48px;
+    padding-block: 0;
+
+    & > :first-child {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+    }
+    & [data-list-drag-handle] {
+      width: 32px;
+      height: 44px;
+    }
+    & .text-xs {
+      font-size: 14px;
+    }
+    & .truncate {
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+  }
+  & tr > td {
+    display: none;
+  }
+  & tr[data-stack-open] > td {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    text-align: start;
+
+    &::before {
+      position: static;
+      flex: 0 0 42%;
+      color: var(--muted-foreground);
+      content: var(--stack-heading, "");
+    }
+    & > :not([role="checkbox"]) {
+      flex: var(--stack-grow, 1);
+      min-width: 0;
+    }
+  }
+  & tr[data-stack-open] > td:last-child {
+    --stack-heading: var(--stack-last);
+
+    /* The row's action (Reset) takes the line; one that is off, or none, takes no room. */
+    &:has(> button)::before {
+      content: none;
+    }
+    & > button {
+      height: 40px;
+      border: 1px solid var(--border);
+    }
+    &:is(:empty, :has(> button:disabled), :has(> span[aria-hidden])) {
+      display: none;
+    }
+  }
+  & td button:not([role="checkbox"], [role="switch"]) {
+    min-height: 40px;
+    font-size: 13px;
+  }
+  & tr > td:nth-child(2) {
+    --stack-heading: var(--stack-2);
+  }
+  & tr > td:nth-child(3) {
+    --stack-heading: var(--stack-3);
+  }
+  & tr > td:nth-child(4) {
+    --stack-heading: var(--stack-4);
+  }
+  & tr > td:nth-child(5) {
+    --stack-heading: var(--stack-5);
+  }
+  & tr > td:nth-child(6) {
+    --stack-heading: var(--stack-6);
+  }
+  & tr > td:nth-child(7) {
+    --stack-heading: var(--stack-7);
+  }
+  & tr > td:nth-child(8) {
+    --stack-heading: var(--stack-8);
+  }
+  & tr > td:nth-child(9) {
+    --stack-heading: var(--stack-9);
+  }
+  & tr > td:nth-child(10) {
+    --stack-heading: var(--stack-10);
+  }
+  & tr > td:nth-child(11) {
+    --stack-heading: var(--stack-11);
+  }
+  & tr > td:nth-child(12) {
+    --stack-heading: var(--stack-12);
+  }
+  & tr > td:nth-child(13) {
+    --stack-heading: var(--stack-13);
+  }
+}
+
+/* The cells beside the label, open or not. */
+.data-table-stack[data-stack-inline~="2"] tr > td:nth-child(2),
+.data-table-stack tr[data-stack-second] > td:nth-child(2),
+.data-table-stack[data-stack-inline~="3"] tr > td:nth-child(3),
+.data-table-stack[data-stack-inline~="last"] tr > td:last-child {
+  display: flex;
+  flex: none;
+  grid-column: auto;
+  grid-row: 1;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-top: 0;
+  --stack-grow: none;
+
+  &::before {
+    content: none;
+  }
+  & > button:not([role="checkbox"]) {
+    width: 40px;
+    height: 40px;
+    border: 0;
+  }
+}
+
+.data-table-stack tr[data-stack-second] > td:nth-child(2) {
+  gap: 4px;
+  width: 88px;
+  --stack-grow: 1;
+
+  &::before {
+    flex: none;
+    content: var(--stack-second);
+  }
+}
+
+.data-table-stack-toggle {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--muted-foreground);
+
+  & svg {
+    width: 16px;
+    height: 16px;
+  }
+  &[aria-expanded="true"] {
+    color: var(--info);
+  }
+}

@@ -1,0 +1,348 @@
+// packages/ui/src/components/tooltip.tsx
+
+'use client'
+
+import { isElement } from '../../app-windows/dom-guards'
+import { isTouchPointer } from '../lib/pointer-kind'
+import { noteTooltipEscape } from '../lib/tooltip-escape'
+import { cn } from '../lib/utils'
+import { cva, type VariantProps } from 'class-variance-authority'
+import { CircleX, HelpCircle } from 'lucide-react'
+import { Tooltip as TooltipPrimitive } from 'radix-ui'
+import { withPortalContainer } from './portal-container'
+import * as React from 'react'
+
+/** Portalled into the app slot's container (`./portal-container.tsx`). */
+const TooltipPortal = withPortalContainer(TooltipPrimitive.Portal)
+
+/** Tooltip content style variants. Closing, it ignores the pointer: see `menuContentStyles`. */
+const tooltipContentVariants = cva(
+  'z-60 overflow-hidden shadow-md ring-1 ring-inset-1 rounded-md px-3 py-1.5 text-xs animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:pointer-events-none! data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2',
+  {
+    variants: {
+      variant: {
+        default: 'ring-ring/50 text-foreground dark:text-foreground bg-primary-200',
+        destructive: 'ring-destructive/30 text-destructive bg-bad-200/60 backdrop-blur-sm',
+      },
+    },
+    defaultVariants: { variant: 'default' },
+  },
+)
+
+const TooltipProvider = TooltipPrimitive.Provider
+
+const Tooltip = TooltipPrimitive.Root
+
+const TooltipTrigger = TooltipPrimitive.Trigger
+
+/** TooltipContent props interface */
+interface TooltipContentProps
+  extends React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>,
+    VariantProps<typeof tooltipContentVariants> {}
+
+/** TooltipContent component with variant support */
+function TooltipContent({
+  className,
+  sideOffset = 4,
+  variant,
+  onEscapeKeyDown,
+  ...props
+}: TooltipContentProps) {
+  return (
+    <TooltipPortal>
+      <TooltipPrimitive.Content
+        sideOffset={sideOffset}
+        className={cn(tooltipContentVariants({ variant }), className)}
+        onEscapeKeyDown={(event) => {
+          onEscapeKeyDown?.(event)
+          noteTooltipEscape(event)
+        }}
+        {...props}
+      />
+    </TooltipPortal>
+  )
+}
+TooltipContent.displayName = TooltipPrimitive.Content.displayName
+
+/** How long a `SimpleTooltip` waits, in ms, unless it says otherwise. */
+const SimpleTooltipDelay = React.createContext(300)
+
+/** How long a tooltip in `ListTooltips` waits, in ms. */
+const LIST_TOOLTIP_DELAY_MS = 500
+
+/**
+ * Around a dense list with tooltips on every row: each waits `LIST_TOOLTIP_DELAY_MS`, also right
+ * after another closed (no skip window), so running the pointer up and down the rows opens none.
+ */
+function ListTooltips({ children }: { children: React.ReactNode }) {
+  return (
+    <SimpleTooltipDelay.Provider value={LIST_TOOLTIP_DELAY_MS}>
+      <TooltipProvider delayDuration={LIST_TOOLTIP_DELAY_MS} skipDelayDuration={0}>
+        {children}
+      </TooltipProvider>
+    </SimpleTooltipDelay.Provider>
+  )
+}
+
+/** Check if we're on a touch device - computed once at module load */
+const isTouchDevice =
+  typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0)
+
+/** Props for the SimpleTooltip convenience wrapper */
+interface SimpleTooltipProps {
+  /** Trigger element. Cloned with pointer/click handlers, so it must accept DOM props. */
+  children: React.ReactElement<React.HTMLAttributes<HTMLElement>>
+  content?: string
+  contentComponent?: React.ReactNode
+  /**
+   * Optional keyboard shortcut rendered next to the content. An array renders
+   * one key chip per entry; anything else is rendered as-is in a single chip.
+   */
+  shortcut?: React.ReactNode | React.ReactNode[]
+  delayDuration?: number
+  sideOffset?: number
+  side?: 'top' | 'right' | 'bottom' | 'left'
+  align?: 'start' | 'center' | 'end'
+  className?: string
+  /** Skip preventDefault on pointer events. Use when wrapping interactive elements like a DropdownMenuTrigger. */
+  allowInteraction?: boolean
+  /** Visual variant of the tooltip */
+  variant?: TooltipContentProps['variant']
+  /**
+   * Hide on a click or Enter/Space instead of staying open, and stay hidden until the pointer
+   * leaves the trigger or focus moves on (not into the dialog or menu the click opened), so the
+   * focus a closing dialog gives back does not show it again. For buttons that open things (the
+   * ribbon).
+   */
+  closeOnClick?: boolean
+}
+
+/**
+ * Convenience wrapper around the Radix tooltip primitives — pass a trigger as
+ * `children` and `content`/`contentComponent` for the bubble. Handles
+ * touch-device and click-to-keep-open behavior. Re-exported app-side as
+ * `Tooltip` from `~/components/global/tooltip`.
+ */
+function SimpleTooltip({
+  children,
+  content,
+  contentComponent,
+  shortcut,
+  sideOffset = 4,
+  side,
+  align,
+  className,
+  delayDuration,
+  allowInteraction = false,
+  variant,
+  closeOnClick = false,
+}: SimpleTooltipProps) {
+  const defaultDelay = React.useContext(SimpleTooltipDelay)
+  const [isOpen, setIsOpen] = React.useState(false)
+  const [keepOpen, setKeepOpen] = React.useState(false)
+  /** The bubble waits for the first hover, as a menu's content (`useFirstOpen`). */
+  const opened = React.useRef(false)
+  if (isOpen) opened.current = true
+  /** `closeOnClick`: activated, and not yet left (no opening until then). */
+  const suppressed = React.useRef(false)
+  const suppress = () => {
+    suppressed.current = true
+    setIsOpen(false)
+  }
+
+  /** Handles tooltip open/close state changes */
+  const handleOpenChange = React.useCallback(
+    (open: boolean) => {
+      // If keepOpen is true, don't allow closing
+      if (keepOpen && !open) return
+      if (open && suppressed.current) return
+      // A finger has no hover: only the focus a closing dialog or menu gives back would open it.
+      if (open && isTouchPointer()) return
+      setIsOpen(open)
+    },
+    [keepOpen],
+  )
+
+  /** Prevents tooltip from closing on click for non-touch devices */
+  const handlePointerDown = React.useCallback(
+    (e: React.PointerEvent) => {
+      if (closeOnClick) return suppress()
+      if (!isTouchDevice && !allowInteraction) {
+        e.preventDefault()
+        setKeepOpen(true)
+        // Allow normal hover behavior to resume after a moment
+        setTimeout(() => setKeepOpen(false), 50)
+      }
+    },
+    [allowInteraction, closeOnClick],
+  )
+
+  /** Handles mobile toggle behavior — no-op, let clicks pass through */
+  const handleClick = React.useCallback((_e: React.MouseEvent) => {
+    // On touch devices, don't intercept clicks — tooltips are a hover concept.
+    // Let the click propagate to the underlying interactive element.
+  }, [])
+
+  /** Prevents closing when clicking the trigger */
+  const handlePointerDownOutside = React.useCallback(
+    (e: Event) => {
+      if (keepOpen) e.preventDefault()
+    },
+    [keepOpen],
+  )
+
+  // Clone the child element and merge our handlers directly onto it
+  const trigger = React.cloneElement(children, {
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      handlePointerDown(e)
+      children.props.onPointerDown?.(e)
+    },
+    onClick: (e: React.MouseEvent<HTMLElement>) => {
+      handleClick(e)
+      children.props.onClick?.(e)
+    },
+    ...(closeOnClick && {
+      onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => {
+        if (e.key === 'Enter' || e.key === ' ') suppress()
+        children.props.onKeyDown?.(e)
+      },
+      // Leaving for the menu or list this trigger opened keeps it hidden, so the focus the closing
+      // menu gives back shows nothing; a new hover once it is closed shows it again.
+      onPointerLeave: (e: React.PointerEvent<HTMLElement>) => {
+        if (e.currentTarget.getAttribute('aria-expanded') !== 'true') suppressed.current = false
+        children.props.onPointerLeave?.(e)
+      },
+      onPointerEnter: (e: React.PointerEvent<HTMLElement>) => {
+        if (e.currentTarget.getAttribute('aria-expanded') !== 'true') suppressed.current = false
+        children.props.onPointerEnter?.(e)
+      },
+      onBlur: (e: React.FocusEvent<HTMLElement>) => {
+        const next = e.relatedTarget
+        if (
+          isElement(next) &&
+          !next.closest('[role="dialog"], [role="alertdialog"], [role="menu"]')
+        )
+          suppressed.current = false
+        children.props.onBlur?.(e)
+      },
+    }),
+  })
+
+  return (
+    <Tooltip
+      open={isOpen}
+      onOpenChange={handleOpenChange}
+      delayDuration={delayDuration ?? defaultDelay}
+      disableHoverableContent
+    >
+      <TooltipTrigger asChild>{trigger}</TooltipTrigger>
+      {opened.current && (
+        <TooltipContent
+          sideOffset={sideOffset}
+          side={side}
+          align={align}
+          className={cn('z-[200]', className)}
+          variant={variant}
+          data-pointer-through=""
+          onPointerDownOutside={handlePointerDownOutside}
+        >
+          {contentComponent || (
+            <div className="max-w-xs">
+              {content}
+              {shortcut && (
+                <span className="ml-1 inline-flex items-center gap-1">
+                  {Array.isArray(shortcut) ? (
+                    shortcut.map((key, index) => (
+                      <span
+                        key={index}
+                        className="text-xs tracking-widest p-0.5 px-1 opacity-60 bg-primary-50 rounded-sm ring-1 ring-primary-300"
+                      >
+                        {key}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-xs tracking-widest p-0.5 px-1 opacity-60 bg-primary-50 rounded-sm ring-1 ring-primary-300">
+                      {shortcut}
+                    </span>
+                  )}
+                </span>
+              )}
+            </div>
+          )}
+        </TooltipContent>
+      )}
+    </Tooltip>
+  )
+}
+
+/** Tooltip icon size variants */
+const tooltipIconVariants = cva('cursor-pointer', {
+  variants: { size: { sm: 'h-4 w-4', md: 'h-5 w-5' } },
+  defaultVariants: { size: 'sm' },
+})
+
+/** Props for TooltipExplanation component */
+interface TooltipExplanationProps
+  extends React.HTMLAttributes<HTMLDivElement>,
+    VariantProps<typeof tooltipIconVariants> {
+  text: string
+  side?: 'top' | 'right' | 'bottom' | 'left'
+}
+
+/**
+ * Help icon with tooltip - displays a HelpCircle icon that shows explanatory text on hover
+ */
+const TooltipExplanation = React.memo(function TooltipExplanation({
+  text,
+  size,
+  side,
+  className,
+}: TooltipExplanationProps) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <HelpCircle className={cn('text-primary-400', tooltipIconVariants({ size }), className)} />
+      </TooltipTrigger>
+      <TooltipContent side={side}>
+        <div className="max-w-xs">{text}</div>
+      </TooltipContent>
+    </Tooltip>
+  )
+})
+
+/** Props for TooltipError component */
+interface TooltipErrorProps
+  extends React.HTMLAttributes<HTMLDivElement>,
+    VariantProps<typeof tooltipIconVariants> {
+  text: string
+  side?: 'top' | 'right' | 'bottom' | 'left'
+}
+
+/**
+ * Error icon with tooltip - displays a CircleX icon that shows error text on hover
+ */
+function TooltipError({ text, size, side, className }: TooltipErrorProps) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <CircleX className={cn('text-destructive', tooltipIconVariants({ size }), className)} />
+      </TooltipTrigger>
+      <TooltipContent variant="destructive" side={side}>
+        <div className="max-w-xs">{text}</div>
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
+export {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  TooltipProvider,
+  ListTooltips,
+  tooltipContentVariants,
+  TooltipExplanation,
+  TooltipError,
+  SimpleTooltip,
+}
+export type { TooltipContentProps, TooltipExplanationProps, TooltipErrorProps, SimpleTooltipProps }

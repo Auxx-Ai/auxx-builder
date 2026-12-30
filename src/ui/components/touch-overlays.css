@@ -1,0 +1,214 @@
+/*
+ * Dialogs, menus and popovers on a phone and a tablet (phone and tablet layout, PT8): within the
+ * window whatever they hold, their buttons in a thumb's reach. The layout is the root's
+ * `data-device`, so a desktop window with a mouse keeps its own.
+ */
+
+/* ── Dialogs ──────────────────────────────────────────────────────────────────────────────── */
+/*
+ * On a phone a dialog is a sheet from the bottom edge; the command search, whose list grows and
+ *    shrinks as one types, hangs from the top.
+ */
+html[data-device="phone"] [data-slot="dialog-frame"] {
+  align-items: flex-end;
+  padding: var(--safe-top) var(--safe-right) var(--keyboard-inset, 0px) var(--safe-left);
+}
+html[data-device="phone"]
+  [data-slot="dialog-frame"]:has(> [data-slot="dialog-content"] > div:first-child > [cmdk-root]) {
+  align-items: flex-start;
+}
+/* Its results use the height that the keyboard leaves. */
+html:is([data-device="phone"], [data-device="tablet"])
+  .command-dialog
+  [cmdk-root]
+  [class~="max-h-[300px]"] {
+  max-height: calc(100dvh - var(--keyboard-inset, 0px) - var(--safe-top) - 72px);
+}
+html[data-device="tablet"] .command-dialog [cmdk-root] [class~="max-h-[300px]"] {
+  max-height: min(560px, calc(100dvh - var(--keyboard-inset, 0px) - var(--safe-top) - 120px));
+}
+html[data-device="phone"] [data-slot="dialog-content"] {
+  /* The height is its first child's, below. */
+  max-width: 100%;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 16px 16px 0 0;
+}
+html[data-device="phone"] [data-slot="dialog-content"] > div:first-child {
+  max-height: calc(100dvh - var(--keyboard-inset, 0px) - var(--safe-top));
+  padding-bottom: max(12px, var(--safe-bottom) - var(--keyboard-inset, 0px));
+  border-radius: 16px 16px 0 0;
+}
+/* On its side a phone is wide and low: the sheet stays a card's width in the middle. */
+@media (orientation: landscape) {
+  html[data-device="phone"] [data-slot="dialog-content"] {
+    max-width: min(760px, calc(100% - 24px));
+  }
+  /* A body made for a taller window scrolls as a whole, instead of running over the buttons. */
+  html[data-device="phone"]
+    [data-slot="dialog-content"]
+    > div:first-child
+    > [class~="min-h-0"][class~="shrink"] {
+    overflow-y: auto;
+  }
+  /*
+   * A body with a share of the window's height as its own limit shows two rows there: it takes all
+   *      the card leaves it.
+   */
+  html[data-device="phone"]
+    [data-slot="dialog-content"]
+    > div:first-child
+    > [class~="overflow-y-auto"][class*="max-h-[min("] {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+}
+
+html:is([data-device="phone"], [data-device="tablet"]) [data-slot="dialog-content"] {
+  /* The close button's center is the title bar's: both 44 px high. */
+  & > div:first-child > button:has(> .sr-only):last-of-type {
+    top: 0;
+    right: 0;
+  }
+  [data-slot="dialog-header"].h-10 {
+    height: 44px;
+  }
+  /*
+   * The bar over a pane (`DialogSidebarPane`) and a sidebar's search, drawn 30 px high: as high as
+   *      the finger-high controls in it.
+   */
+  [class~="h-[30px]"]:has(button, input) {
+    height: auto;
+    min-height: 44px;
+  }
+  /* A sidebar's row (`DialogSidebarTypeRow`), with its ⋯. */
+  [data-sidebar-type-row] {
+    height: auto;
+    min-height: 44px;
+  }
+  /* A sidebar's pages (Settings, New Design) and its headings. */
+  [data-slot="dialog-sidebar-column"] [class~="h-7"] {
+    height: auto;
+    min-height: 44px;
+  }
+  [data-slot="dialog-sidebar-column"] [class~="h-6"] {
+    height: auto;
+    min-height: 36px;
+  }
+  /* Tabs in the title bar scroll, ending beside the close button. */
+  [data-slot="dialog-header"].border-b > div:first-child {
+    min-width: 0;
+    margin-inline-end: 32px;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+
+    & > * {
+      flex-shrink: 0;
+    }
+  }
+}
+/* A switch is drawn small: a finger's 44 px around it. */
+html:is([data-device="phone"], [data-device="tablet"])[data-pointer-kind] [role="switch"]::after {
+  content: "";
+  position: absolute;
+  inset: -18px -14px;
+}
+html:is([data-device="phone"], [data-device="tablet"])[data-pointer-kind] [role="switch"] {
+  position: relative;
+}
+/*
+ * A radio that its component places (the Revit year track) stays there: the shared touch rules make
+ *    radios `relative` for their larger target.
+ */
+html:is([data-device="phone"], [data-device="tablet"])[data-pointer-kind]
+button[role="radio"][class~="absolute"][class~="top-0"]:not(.builder-radio-tab-item *) {
+  position: absolute;
+}
+/* Tool rows and table rows drawn 28 px high, in a panel as in a dialog. */
+html:is([data-device="phone"], [data-device="tablet"])
+:is([data-slot="section-toolbar"], [data-rows-row]) {
+  height: auto;
+  min-height: 44px;
+}
+/*
+ * Without its sidebar that bar's first control picks the page: its name beside it would say it twice, unless
+ *    it is a way back.
+ */
+@media (width < 640px) {
+  html[data-device="phone"]
+    [data-slot="dialog-content"]
+    [class~="h-[30px]"]
+    > [class~="sm:hidden"]:first-child:not(:empty) {
+    height: auto;
+    max-width: 100%;
+
+    &:not(:has(+ div button)) + div[class~="truncate"]:not(:has(button, input)) {
+      display: none;
+    }
+  }
+}
+
+/* The buttons side by side, the last one (what the dialog is for) at the thumb. */
+html[data-device="phone"] [data-slot="dialog-footer"] {
+  flex-flow: row wrap;
+  gap: 8px;
+
+  & > * {
+    margin-inline: 0;
+  }
+  & > button,
+  & > div:last-child > button {
+    flex: 1 1 0;
+    min-width: fit-content;
+  }
+  & > div:last-child {
+    flex: 1 1 auto;
+  }
+  & > p {
+    flex: 1 0 100%;
+  }
+}
+/* Under a finger there are no keys to name (Esc, ⌘↵): neither on a phone nor while touch is used. */
+html:is([data-device="phone"], [data-pointer-kind="touch"])
+  :is([data-slot="dialog-content"], [data-radix-popper-content-wrapper])
+  [data-slot="kbd-group"] {
+  display: none;
+}
+
+/* ── Menus and popovers ───────────────────────────────────────────────────────────────────── */
+/* Longer than the room beside its trigger, a menu scrolls. */
+html:is([data-device="phone"], [data-device="tablet"]) [data-radix-menu-content] {
+  max-width: calc(100vw - 16px);
+  max-height: var(
+    --radix-dropdown-menu-content-available-height,
+    var(
+      --radix-context-menu-content-available-height,
+      var(--radix-menubar-content-available-height, 100dvh)
+    )
+  );
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+html:is([data-device="phone"], [data-device="tablet"])
+  [data-radix-popper-content-wrapper]
+  > [role="dialog"] {
+  max-width: calc(100vw - 16px);
+}
+/* A submenu has no room beside its menu on a phone: it is a card at the bottom instead. */
+html[data-device="phone"] [data-radix-popper-content-wrapper]:has(> [data-submenu]) {
+  inset: auto calc(var(--phone-dock-width, 0px) + 8px)
+    calc(max(var(--safe-bottom), var(--phone-dock-height, 0px)) + 8px) 8px !important;
+  min-width: 0 !important;
+  transform: none !important;
+}
+html[data-device="phone"] [data-radix-popper-content-wrapper] > [data-submenu] {
+  width: 100%;
+  max-height: min(60dvh, calc(100dvh - 140px));
+  background: var(--popover);
+  box-shadow:
+    0 0 0 100vmax rgb(0 0 0 / 0.18),
+    0 -4px 24px rgb(0 0 0 / 0.16);
+}

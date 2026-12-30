@@ -1,0 +1,89 @@
+/*
+ * The library on a phone and a tablet: the desktop keeps its 30 px header and its rows.
+ */
+html[data-device="phone"] .design-library-body {
+  height: calc(100dvh - 12rem);
+}
+html[data-device="tablet"] .design-library-body {
+  height: min(68dvh, 44rem);
+}
+
+/* The header's breadcrumb gets its own row; the search and the place select share the next. */
+html[data-device="phone"] .library-header {
+  flex-wrap: wrap;
+  height: auto;
+  gap: 0 8px;
+  padding-left: 8px;
+}
+html[data-device="phone"] .library-header > :first-child {
+  flex: 1 1 auto;
+  min-height: 44px;
+}
+html[data-device="phone"] .library-search {
+  order: 1;
+  flex: 1 0 100%;
+  width: 100%;
+  height: 44px;
+  margin-left: -8px;
+  border-top: 1px solid var(--border);
+  border-left: 0;
+}
+html[data-device="phone"] .library-search input {
+  padding-left: 16px;
+}
+html[data-device="tablet"] .library-header {
+  height: 44px;
+}
+html[data-device="tablet"] .library-search {
+  width: 220px;
+}
+@media (orientation: landscape) {
+  /* A phone on its side has the height for one header row only. */
+  html[data-device="phone"] .library-header {
+    flex-wrap: nowrap;
+  }
+  html[data-device="phone"] .library-search {
+    flex: 0 1 50%;
+    margin-left: 0;
+    border-top: 0;
+    border-left: 1px solid var(--border);
+  }
+}
+
+/* Rows and their buttons a finger can hit. */
+html:is([data-device="phone"], [data-device="tablet"])
+  .library-rows
+  :is(
+    .design-library-entry,
+    .design-library-folder,
+    .design-library-smart-folder,
+    .design-library-project-group > :first-child
+  ) {
+  min-height: 48px;
+}
+
+/* The bids table keeps its columns and scrolls sideways. */
+html[data-device="phone"] .library-rows:has(.library-bids) {
+  overflow-x: auto;
+}
+html[data-device="phone"] .library-bids {
+  min-width: 40rem;
+}
+
+html:is([data-device="phone"], [data-device="tablet"]) .library-sidebar button {
+  min-height: 40px;
+}
+/* A miss of the small check box would open the document. */
+html:is([data-device="phone"], [data-device="tablet"]) .library-rows [role="checkbox"] {
+  position: relative;
+}
+html:is([data-device="phone"], [data-device="tablet"]) .library-rows [role="checkbox"]::after {
+  content: "";
+  position: absolute;
+  inset: -14px;
+}
+@media (orientation: landscape) {
+  html[data-device="phone"] .design-library-body {
+    height: calc(100dvh - 8.5rem);
+  }
+}

@@ -1,0 +1,399 @@
+/* FieldPanel/Row, Input and Select use the copied AuxxAI Tailwind variants. */
+.field-inline-error {
+  margin: 4px 0;
+  color: var(--destructive);
+  font-size: 12px;
+}
+.builder-field-options {
+  max-height: min(384px, var(--radix-select-content-available-height));
+}
+/* Prevent legacy native-form label margins from changing RadioTab layout. */
+.builder-radio-tab-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  color: var(--muted-foreground);
+}
+ul[data-slot="field-note"] {
+  list-style: none;
+}
+.builder-radio-tab-item:has([data-state="checked"]) {
+  color: var(--foreground);
+}
+/* Inspector groups continue the same section stack across selection and family fields. */
+.building-inspector-sections + .building-inspector-sections {
+  margin-top: 0;
+}
+/* An inspector `<fieldset disabled>` only disables its fields: no frame of the app's `fieldset`. */
+fieldset.building-inspector-sections {
+  margin-block: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+.building-inspector-sections [data-slot="section-title"] {
+  color: rgb(var(--primary-600));
+}
+.building-inspector-sections [data-slot="section-content"] > .muted {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+/* A hint below the fields (not the section's first child) keeps the same gap above it. */
+.building-inspector-sections [data-slot="section-content"] > * + .muted {
+  margin-top: 8px;
+}
+.building-inspector-sections [data-slot="section-content"] > .muted:last-child {
+  margin-bottom: 0;
+}
+@media (pointer: coarse) {
+  [data-slot="field-row-content"] .builder-field-input {
+    min-height: 36px;
+  }
+}
+
+[data-slot="dialog-content"] .builder-radio-tab-item {
+  margin: 0;
+}
+
+/* A note between a field panel's rows (`FieldNote`): inset like the row labels. */
+[data-slot="field-note"] {
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+ul[data-slot="field-note"] {
+  list-style: none;
+}
+/* In a panel with mark slots the names start after the slot: a note starts where they do. */
+[data-slot="field"]:is([data-mark-slot="always"], :has([data-slot="field-row"][data-marked]))
+[data-slot="field-note"] {
+  padding-inline-start: 20px;
+}
+
+/*
+ * The look of a field row. A panel's rows: a full line between label and value (F38), drawn on the
+ * row so it runs the row's whole height whatever the label's and the value's own heights; a light
+ * tint on hover; none of it in a `plain` panel or a stacked layout.
+ */
+[data-slot="field"][data-appearance="panel"] [data-slot="field-row"][data-labelled]::before {
+  content: "";
+  display: none;
+  position: absolute;
+  inset-block: var(--field-row-line-top, 0) var(--field-row-line-bottom, 0);
+  inset-inline-start: calc(var(--field-panel-label-w) - 1px);
+  width: 1px;
+  background: var(--border);
+  pointer-events: none;
+}
+:is(.dark, [data-kb-mode="dark"])
+  [data-slot="field"][data-appearance="panel"]
+  [data-slot="field-row"][data-labelled]::before {
+  background: rgb(64 71 84 / 0.2);
+}
+[data-slot="field"][data-appearance="panel"][data-orientation="horizontal"]
+  [data-slot="field-row"][data-labelled]::before {
+  display: block;
+}
+@container (min-width: 24rem) {
+  [data-slot="field"][data-appearance="panel"][data-breakpoint="sm"]
+    [data-slot="field-row"][data-labelled]::before {
+    display: block;
+  }
+}
+@container (min-width: 28rem) {
+  [data-slot="field"][data-appearance="panel"][data-breakpoint="md"]
+    [data-slot="field-row"][data-labelled]::before {
+    display: block;
+  }
+}
+/*
+ * A switch or checkbox has no padding of its own, so it would sit on that line: inset as far as the
+ * text of an input or select (`px-2`). A stacked layout has its cell's `ps-2` instead.
+ */
+[data-slot="field"][data-orientation="horizontal"]
+  [data-slot="field-row-content"]
+  :is([role="switch"], [role="checkbox"]) {
+  margin-inline-start: 8px;
+}
+@container (min-width: 24rem) {
+  [data-slot="field"][data-orientation="responsive"][data-breakpoint="sm"]
+    [data-slot="field-row-content"]
+    :is([role="switch"], [role="checkbox"]) {
+    margin-inline-start: 8px;
+  }
+}
+@container (min-width: 28rem) {
+  [data-slot="field"][data-orientation="responsive"][data-breakpoint="md"]
+    [data-slot="field-row-content"]
+    :is([role="switch"], [role="checkbox"]) {
+    margin-inline-start: 8px;
+  }
+}
+/* The line through the panel's own 2 px of padding at its ends, so it meets the panel's border. */
+[data-slot="field"] > [data-slot="field-row"]:first-child {
+  --field-row-line-top: -2px;
+}
+[data-slot="field"] > [data-slot="field-row"]:not(:has(~ [data-slot])),
+[data-slot="field-group"]:not(:has(~ [data-slot]))
+  [data-slot="field-group-body"]
+  > [data-slot="field-row"]:last-child {
+  --field-row-line-bottom: -2px;
+}
+@media (hover: hover) {
+  [data-slot="field"][data-appearance="panel"] [data-slot="field-row"]:hover {
+    background: color-mix(in oklab, var(--foreground) 4%, transparent);
+  }
+}
+/* An action row that is disabled does nothing, so it takes no tint (`FieldPanelActionRow`). */
+@media (hover: hover) {
+  [data-slot="field"][data-appearance="panel"] button[data-slot="field-row"]:disabled:hover {
+    background: transparent;
+  }
+}
+/* The tint follows the panel's rounded corners at its first and last row. */
+[data-slot="field"][data-appearance="panel"] > [data-slot="field-row"]:first-child {
+  border-start-start-radius: 14px;
+  border-start-end-radius: 14px;
+}
+[data-slot="field"][data-appearance="panel"] > [data-slot="field-row"]:not(:has(~ [data-slot])),
+[data-slot="field"][data-appearance="panel"] [data-slot="field-row"][data-last-row],
+[data-slot="field"][data-appearance="panel"]
+  [data-slot="field-group"]:not(:has(~ [data-slot]))
+  [data-slot="field-group-body"]
+  > [data-slot="field-row"]:last-child {
+  border-end-start-radius: 14px;
+  border-end-end-radius: 14px;
+}
+
+/*
+ * A row's trailing cells (`FieldPanelRow` `trailing`): in a horizontal panel the divider runs through
+ * the panel's 2 px padding to its border, as the line between label and value does.
+ */
+[data-slot="field"][data-appearance="panel"][data-orientation="horizontal"]
+[data-slot="field-row-trailing"] {
+  border-inline-start-width: 0;
+}
+[data-slot="field"][data-appearance="panel"][data-orientation="horizontal"]
+  [data-slot="field-row-trailing"]::before {
+  content: "";
+  position: absolute;
+  inset-block: var(--field-row-line-top, 0) var(--field-row-line-bottom, 0);
+  inset-inline-start: 0;
+  width: 1px;
+  background: var(--border);
+  pointer-events: none;
+}
+:is(.dark, [data-kb-mode="dark"])
+  [data-slot="field"][data-appearance="panel"][data-orientation="horizontal"]
+  [data-slot="field-row-trailing"]::before {
+  background: rgb(64 71 84 / 0.2);
+}
+/*
+ * A cell whose button shows nothing (no plan to go to, a Mixed value) takes no room; in a panel with
+ * `columns` an empty cell keeps the columns lined up.
+ */
+[data-slot="field"]:not(:has(> [data-slot="field-columns"])) [data-slot="field-row-trailing"]:empty,
+[data-slot="field-row-trailing"][data-portal]:empty {
+  display: none;
+}
+/* The portal cell (`FieldRowTrailing`) holds its buttons' 28 px boxes, a divider between. */
+[data-slot="field-row-trailing"][data-portal] > * + * {
+  border-inline-start: 1px solid var(--border);
+}
+:is(.dark, [data-kb-mode="dark"]) [data-slot="field-row-trailing"][data-portal] > * + * {
+  border-inline-start-color: rgb(64 71 84 / 0.2);
+}
+/*
+ * A field icon button fills its cell (`FieldIconButton`, decided from the field icon buttons
+ * mockup) and takes the row tint's radius where the cell meets the panel's rounded corner, so
+ * neither its hover fill nor its focus ring leaves the panel. A row with a note after it is not the
+ * last, so it stays square. The last-row selectors are the tint's above. Only the button of the
+ * row's last non-empty trailing cell meets the corner: in a row with two buttons (Pick new host,
+ * Detach) the first stays square. The empty portal cell every row ends with (`FieldRowTrailing`,
+ * `data-portal`) does not count.
+ */
+[data-slot="field-row-trailing"] > span:has(> [data-field-icon-button]) {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+[data-slot="field"][data-appearance="panel"]
+  > [data-slot="field-row"]:first-child
+  [data-slot="field-row-trailing"]:not(:has(~ [data-slot="field-row-trailing"]:not(:empty)))
+  [data-field-icon-button] {
+  border-start-end-radius: 14px;
+}
+[data-slot="field"][data-appearance="panel"]
+  > [data-slot="field-row"]:not(:has(~ [data-slot]))
+  [data-slot="field-row-trailing"]:not(:has(~ [data-slot="field-row-trailing"]:not(:empty)))
+  [data-field-icon-button],
+[data-slot="field"][data-appearance="panel"]
+  [data-slot="field-row"][data-last-row]
+  [data-slot="field-row-trailing"]:not(:has(~ [data-slot="field-row-trailing"]:not(:empty)))
+  [data-field-icon-button],
+[data-slot="field"][data-appearance="panel"]
+  [data-slot="field-group"]:not(:has(~ [data-slot]))
+  [data-slot="field-group-body"]
+  > [data-slot="field-row"]:last-child
+  [data-slot="field-row-trailing"]:not(:has(~ [data-slot="field-row-trailing"]:not(:empty)))
+  [data-field-icon-button] {
+  border-end-end-radius: 14px;
+}
+/*
+ * A pressed field icon button or action row (Pick new host while the pick runs; Editing
+ * constraints) in the info colors, as a pressed toolbar button.
+ */
+[data-field-icon-button][aria-pressed="true"] {
+  background: var(--severity-info-bg);
+  color: var(--severity-info-fg);
+}
+[data-action-row][aria-pressed="true"] {
+  background: var(--severity-info-bg);
+  color: var(--severity-info-fg);
+  font-weight: 500;
+}
+
+/*
+ * The mark before the name (F37): a 14 px slot at the label's start, in a row with a mark and in the
+ * other rows of its panel so the names line up; a panel with no marks keeps its names at the edge.
+ */
+[data-slot="field-row-mark"] {
+  display: none;
+  flex: none;
+  width: 14px;
+  align-items: center;
+  justify-content: center;
+}
+[data-slot="field-row"][data-marked] [data-slot="field-row-mark"],
+[data-slot="field"]:is([data-mark-slot="always"], :has([data-slot="field-row"][data-marked]))
+  [data-slot="field-row-mark"] {
+  display: flex;
+}
+[data-slot="field-row"][data-marked] > [data-slot="field-row-label"],
+[data-slot="field"]:is([data-mark-slot="always"], :has([data-slot="field-row"][data-marked]))
+  [data-slot="field-row-label"] {
+  padding-inline-start: 4px;
+  gap: 2px;
+}
+
+/* An action row and a group's header start where the names do. */
+[data-slot="field"]:is([data-mark-slot="always"], :has([data-slot="field-row"][data-marked]))
+:is([data-slot="field-row-action"], [data-slot="field-group-header"]) {
+  padding-inline-start: 4px;
+  gap: 2px;
+}
+
+/* An inherited value reads muted, in the regular weight (`override.muted`); not while it is typed in. */
+[data-slot="field-row"][data-muted]
+  [data-slot="field-row-content"]
+  :is(
+    input:not(:focus),
+    output,
+    button:not(
+      [role="checkbox"],
+      [role="switch"],
+      [role="radio"],
+      [data-slot="field-row-override"],
+      [data-holds-formula]
+    )
+  ) {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+
+/* A value that needs attention (`valueTone`): its placeholder in the warning color. */
+[data-slot="field-row"][data-value-tone="warning"]
+  [data-slot="field-row-content"]
+  input::placeholder {
+  color: var(--severity-warning-fg);
+  opacity: 1;
+}
+[data-slot="field-row"][data-value-tone="warning"]
+  [data-slot="field-row-content"]
+  button:not([data-field-formula-toggle]) {
+  color: var(--severity-warning-fg);
+}
+
+/*
+ * A phone's and a tablet's rows (phone and tablet layout, PT7, PT8): every row at least a finger
+ * high, its label and value on one center line, a long label on more lines instead of cut.
+ */
+html:is([data-device="phone"], [data-device="tablet"]) [data-slot="field"] {
+  &[data-orientation="horizontal"] {
+    [data-slot="field-row"] {
+      min-height: 44px;
+      align-items: center;
+    }
+    [data-slot="field-row-value"] {
+      align-items: center;
+    }
+  }
+  [data-slot="field-row-title"] {
+    overflow: visible;
+    font-size: 13px;
+    line-height: 16px;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  [data-slot="field-row-action"] {
+    min-height: 44px;
+    font-size: 13px;
+  }
+  /* A cell as wide as the finger's button in it, which it would clip. */
+  [data-slot="field-row-trailing"]:not(:empty) {
+    min-width: 44px !important;
+  }
+  /* A chosen value as large as a typed one (16 px, which keeps the browser from zooming in). */
+  [data-slot="field-row-content"] :is(output, button:not([data-size^="icon"])) {
+    font-size: 15px;
+  }
+}
+/* A read value and its note stay in the row: the note goes under it, not off the dialog's side. */
+html:is([data-device="phone"], [data-device="tablet"])
+  [data-slot="field"]
+  [data-slot="field-row-content"]
+  output {
+  max-width: 100%;
+  flex-wrap: wrap;
+  row-gap: 0;
+
+  & > span:last-child:not(:first-child) {
+    flex: 0 1 100%;
+  }
+  & > span:has(+ span:last-child):not(:empty) {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+}
+/* `line-clamp` puts its ellipsis only in text that may break. */
+html:is([data-device="phone"], [data-device="tablet"])
+  [data-slot="field"]
+  [data-slot="field-row-content"]
+  button[role="combobox"]
+  > span:not([class]) {
+  text-align: start;
+  white-space: normal;
+  word-break: break-all;
+}
+/* A panel that puts labels over its values in a phone's width has them beside on a tablet. */
+html[data-device="tablet"]
+  [data-slot="field"][data-orientation="responsive"]
+  [data-slot="field-row-label"] {
+  align-items: center;
+  align-self: stretch;
+}
+/* A tablet's Inspector is narrower than a phone's sheet: its longer values need the room. */
+html[data-device="tablet"]
+  [data-slot="field"]
+  [data-slot="field-row-content"]
+  :is(output, button:not([data-size^="icon"])) {
+  font-size: 14px;
+  gap: 6px;
+}

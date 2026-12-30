@@ -1,0 +1,56 @@
+/*
+ * Glass tokens shared by floating chrome that must read over any backdrop: the Agent panel
+ * (`src/shell/agent/agent-panel.css`, after the `auxxai` chat widget) and the view cube's controls
+ * (`src/app/styles.css`). Neutrals tinted by one hue (the accent's, `--info` blue-500 at OKLCH 260)
+ * at a low chroma; every step one of two lightnesses (ink and paper) with an alpha; glass over a
+ * backdrop blur; shadows in the tinted ink. An element takes them with the `glass-tokens` class: a
+ * custom property's `var()` is substituted where it is declared, so the tokens are declared on the
+ * element that uses them.
+ */
+.glass-tokens {
+  --glass-tint-h: 260;
+  --glass-tint-c: 0.012;
+  /* Paper and ink: the two lightnesses. */
+  --glass-paper-l: 98%;
+  --glass-ink-l: 14%;
+
+  --glass-surface:
+    linear-gradient(
+      180deg,
+      oklch(var(--glass-paper-l) var(--glass-tint-c) var(--glass-tint-h) / 0.4) 0%,
+      oklch(var(--glass-paper-l) var(--glass-tint-c) var(--glass-tint-h) / 0.18) 100%
+    ),
+    oklch(var(--glass-paper-l) var(--glass-tint-c) var(--glass-tint-h) / 0.15);
+  --glass-surface-loud: oklch(var(--glass-paper-l) var(--glass-tint-c) var(--glass-tint-h) / 0.4);
+  --glass-surface-raised: linear-gradient(
+    180deg,
+    oklch(var(--glass-paper-l) var(--glass-tint-c) var(--glass-tint-h) / 0.65) 0%,
+    oklch(var(--glass-paper-l) var(--glass-tint-c) var(--glass-tint-h) / 0.5) 100%
+  );
+  --glass-shadow-tint: oklch(var(--glass-ink-l) var(--glass-tint-c) var(--glass-tint-h) / 0.04);
+  --glass-shadow-tint-strong: oklch(
+    var(--glass-ink-l) var(--glass-tint-c) var(--glass-tint-h) /
+    0.08
+  );
+  --glass-shadow-tint-light: oklch(
+    var(--glass-ink-l) var(--glass-tint-c) var(--glass-tint-h) /
+    0.02
+  );
+  /* Ink for text and icons on the glass, and a chip's ring (stronger than a border). */
+  --glass-ink: oklch(var(--glass-ink-l) var(--glass-tint-c) var(--glass-tint-h) / 0.9);
+  --glass-chip-ring: oklch(var(--glass-ink-l) var(--glass-tint-c) var(--glass-tint-h) / 0.18);
+  --glass-blur: blur(24px);
+}
+:is(.dark, [data-kb-mode="dark"]) .glass-tokens {
+  /* Paper is the app's dark chrome (`#23272e`), ink the light text. */
+  --glass-paper-l: 27%;
+  --glass-ink-l: 98%;
+  --glass-surface-raised: linear-gradient(
+    180deg,
+    oklch(var(--glass-paper-l) var(--glass-tint-c) var(--glass-tint-h) / 0.6) 0%,
+    oklch(var(--glass-paper-l) var(--glass-tint-c) var(--glass-tint-h) / 0.45) 100%
+  );
+  --glass-shadow-tint: oklch(0% 0 0 / 0.4);
+  --glass-shadow-tint-strong: oklch(0% 0 0 / 0.6);
+  --glass-shadow-tint-light: oklch(0% 0 0 / 0.2);
+}

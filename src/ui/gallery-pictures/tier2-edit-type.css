@@ -1,0 +1,41 @@
+/* Gallery pictures of the Tier 2 rollout, Edit type (G2-B) (tier2-edit-type.tsx). Theme colors only. */
+
+/* The thing a tile names: a fill and an outline in the accent, or an accent line. */
+.t2e-mark {
+  fill: color-mix(in oklab, var(--action-bar-accent) 42%, var(--background));
+  stroke: var(--action-bar-accent);
+  stroke-width: 1;
+}
+.t2e-mark-line {
+  stroke: var(--action-bar-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+/* A railing's path in plan and its balusters. */
+.t2e-path {
+  stroke: var(--muted-foreground);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  fill: none;
+}
+.t2e-baluster {
+  fill: var(--foreground);
+}
+
+/* Ground under foundations; gravel under a slab on grade. */
+.t2e-earth {
+  fill: color-mix(in oklab, var(--muted-foreground) 22%, var(--background));
+}
+.t2e-gravel {
+  fill: var(--muted-foreground);
+}
+
+/* A line pattern's sample. */
+.t2e-sample {
+  stroke: var(--foreground);
+  stroke-width: 3;
+  fill: none;
+}

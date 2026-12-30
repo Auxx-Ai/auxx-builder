@@ -1,0 +1,45 @@
+/* The keys over an on-screen keyboard while a cell is edited (cell-keys.tsx). */
+.grid-cell-keys {
+  position: fixed;
+  z-index: 60;
+  bottom: max(var(--keyboard-inset, 0px), env(safe-area-inset-bottom, 0px));
+  left: 0;
+  box-sizing: border-box;
+  width: 100vw;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 6px;
+  border-top: 1px solid var(--border);
+  background: var(--background);
+  box-shadow: 0 -3px 12px rgb(0 0 0 / 0.08);
+  touch-action: manipulation;
+  user-select: none;
+}
+.grid-cell-keys-signs {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.grid-cell-keys button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 44px;
+  border-radius: 10px;
+  font-size: 18px;
+}
+.grid-cell-keys-signs button {
+  flex: 1 0 34px;
+  min-width: 34px;
+  max-width: 64px;
+}
+.grid-cell-keys button svg {
+  width: 20px;
+  height: 20px;
+}

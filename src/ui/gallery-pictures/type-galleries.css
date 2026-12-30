@@ -1,0 +1,143 @@
+/* Gallery pictures of the type galleries delivery (type-galleries.tsx). Theme colors only. */
+
+/* Dimension leaders: the leader in the foreground, its end on the dimension line. */
+.gp-tg-leader {
+  stroke: var(--foreground);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.gp-tg-leader-end {
+  fill: var(--foreground);
+}
+
+/* Text background: the paper mask hiding the hatch behind the text. */
+.gp-tg-paper {
+  fill: var(--background);
+}
+
+/*
+ * Elevation relative to: the spot elevation in the foreground; the measure from the datum and the
+ *    datum in the accent; zero a faint dashed line.
+ */
+.gp-tg-mark {
+  stroke: var(--foreground);
+  stroke-width: 1;
+  fill: none;
+}
+.gp-tg-measure {
+  stroke: var(--action-bar-accent);
+  stroke-width: 0.9;
+  stroke-dasharray: 2.5 1.5;
+}
+.gp-tg-measure-head {
+  fill: var(--action-bar-accent);
+}
+.gp-tg-zero {
+  stroke: var(--muted-foreground);
+  stroke-width: 0.6;
+  stroke-dasharray: 2 2;
+}
+
+/* Framing justification: the layout's ends. */
+.gp-tg-span-edge {
+  stroke: var(--muted-foreground);
+  stroke-width: 0.6;
+  stroke-dasharray: 2 2;
+}
+
+/* Match line: a heavy dash-dot line, label tags. */
+.gp-tg-match {
+  stroke: var(--foreground);
+  stroke-width: 2.5;
+  stroke-dasharray: 14 3 2 3;
+  fill: none;
+}
+.gp-tg-tag {
+  fill: var(--background);
+  stroke: var(--foreground);
+  stroke-width: 1;
+}
+.gp-tg-tag-text {
+  stroke: var(--foreground);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* Band justification: the band in the primary color (a PDF measurement), the drawn path in the accent. */
+.gp-tg-band {
+  fill: color-mix(in oklab, rgb(var(--primary)) 22%, var(--background));
+  stroke: rgb(var(--primary));
+  stroke-width: 1;
+}
+.gp-tg-path {
+  stroke: var(--action-bar-accent);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  fill: none;
+}
+.gp-tg-path-head {
+  fill: var(--action-bar-accent);
+}
+
+/* Text alignment and anchor: the block's edges faint, the insertion point in the accent. */
+.gp-tg-text-edge {
+  stroke: var(--muted-foreground);
+  stroke-width: 0.75;
+  stroke-dasharray: 2 2;
+  fill: none;
+}
+.gp-tg-anchor-line {
+  stroke: var(--action-bar-accent);
+  stroke-width: 0.75;
+  stroke-dasharray: 3 2;
+}
+.gp-tg-anchor {
+  stroke: var(--action-bar-accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+/* Contour labels: minor contours thin, major ones heavier, the labels short text bars. */
+.gp-tg-contour {
+  stroke: var(--muted-foreground);
+  stroke-width: 0.9;
+  fill: none;
+}
+.gp-tg-contour-major {
+  stroke: var(--foreground);
+  stroke-width: 1.6;
+  fill: none;
+}
+.gp-tg-contour-label {
+  stroke: var(--action-bar-accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+/*
+ * Dimension read convention: the measured lines in the foreground, the dimensions and their
+ *    witness lines in the dimension accent, the value's reading start a foreground square.
+ */
+.gp-tg-item {
+  stroke: var(--foreground);
+  stroke-width: 2;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  fill: none;
+}
+.gp-tg-dim {
+  stroke: var(--action-bar-accent);
+  stroke-width: 1;
+  stroke-linecap: round;
+  fill: none;
+}
+.gp-tg-witness {
+  stroke: var(--action-bar-accent);
+  stroke-width: 0.6;
+  fill: none;
+}
+.gp-tg-read-start {
+  fill: var(--foreground);
+}

@@ -1,0 +1,56 @@
+/*
+ * The floating surface (`use-floating-surface.ts`): a positioned element in a room that takes no
+ * pointer. `--floating-motion` and `--floating-bob` come from `motion.ts`, set on the element by
+ * the surface. The look (background, its corners and shadow at rest) is its user's.
+ */
+.floating-surface {
+  position: absolute;
+  pointer-events: auto;
+}
+/* A flight's end that looks like its target: the target's corners and no shadow. */
+.floating-surface[data-flight-face="target"] {
+  border-radius: var(--floating-flight-radius, 0);
+  box-shadow: none;
+}
+.floating-surface[data-phase="flight"] {
+  transition:
+    left var(--floating-motion),
+    top var(--floating-motion),
+    width var(--floating-motion),
+    height var(--floating-motion),
+    border-radius var(--floating-motion),
+    box-shadow var(--floating-motion);
+}
+/* The bob's transform composes with the drag's `translate`. */
+.floating-surface[data-phase="bob"] {
+  animation: floating-bob var(--floating-bob);
+}
+@keyframes floating-bob {
+  0% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.floating-grip {
+  cursor: grab;
+  touch-action: none;
+}
+.floating-grip.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+.floating-grip :is(button, a, input, textarea, select, [role="button"]) {
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-surface[data-phase] {
+    animation: none;
+  }
+}

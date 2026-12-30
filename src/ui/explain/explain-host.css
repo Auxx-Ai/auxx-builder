@@ -1,0 +1,10 @@
+/*
+ * A disabled row with an explain card still takes the pointer, so hovering it shows why it is
+ * disabled (EC7). Menu rows are `data-disabled:pointer-events-none` by default; Radix still
+ * refuses to choose a disabled item, so this only lets hover reach it. Only in an open menu: a
+ * closing menu is `pointer-events: none` while it fades so clicks reach what is under it, and a
+ * row must not take them back.
+ */
+[data-radix-menu-content][data-state="open"] [data-explain-id][data-disabled] {
+  pointer-events: auto;
+}

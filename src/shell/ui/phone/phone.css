@@ -1,0 +1,946 @@
+/*
+ * The phone shell: the header row, the dock, its sheets and the menus. The layout is
+ * `html[data-device="phone"]` (`src/ui/lib/device-layout.ts`); `data-phone-dock` is on the root
+ * while the dock shows.
+ */
+:root {
+  --phone-dock-height: 0px;
+  --phone-dock-width: 0px;
+}
+html[data-phone-dock] {
+  --phone-dock-height: calc(56px + var(--safe-bottom));
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  html[data-phone-dock] {
+    --phone-dock-height: 0px;
+    --phone-dock-width: calc(60px + var(--safe-right));
+  }
+}
+
+/* ── Header (PT1) ─────────────────────────────────────────────────────────────────────────── */
+.phone-header {
+  --phone-header-height: 48px;
+  position: relative;
+  padding: var(--safe-top) calc(var(--phone-dock-width) + 4px) 0 max(4px, var(--safe-left));
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .phone-header {
+    --phone-header-height: 40px;
+  }
+}
+.phone-header-row {
+  display: flex;
+  align-items: center;
+  height: var(--phone-header-height);
+}
+.phone-header-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding-inline: 4px;
+}
+.phone-header [data-document-crumb] {
+  flex: 1;
+  font-size: 15px;
+}
+.phone-header [data-document-crumb] > span {
+  max-width: 100%;
+}
+/* 16 px: a smaller field makes iOS zoom the page when it takes the focus. */
+.phone-header [data-document-crumb] input {
+  height: 36px;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.phone-header [data-document-crumb] input:disabled {
+  opacity: 1;
+}
+.phone-header [data-save-status] > span:last-child {
+  width: 7px;
+  height: 7px;
+}
+.phone-header-button,
+.phone-header [data-file-history] button {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  min-width: 40px;
+  height: 100%;
+  min-height: var(--phone-header-height);
+  border-radius: 10px;
+  color: var(--foreground);
+  touch-action: manipulation;
+}
+.phone-header-button svg,
+.phone-header [data-file-history] button svg {
+  width: 20px;
+  height: 20px;
+}
+.phone-header [data-file-history] {
+  height: 100%;
+  gap: 0;
+}
+/* Nothing open: nothing to undo or to have saved. */
+html:has(.welcome-card) .phone-header :is([data-file-history], [data-save-status]) {
+  display: none;
+}
+.phone-header-button:active,
+.phone-header [data-file-history] button:active:not(:disabled) {
+  background: var(--accent);
+}
+/* Both tiles without their frames: the app's mark with a chevron, the avatar or the cog. */
+.phone-header [data-workspace-tile],
+.phone-header [data-settings-tile] {
+  width: auto;
+  min-width: 44px;
+  height: var(--phone-header-height);
+  padding: 0 4px;
+  gap: 2px;
+  justify-content: center;
+  overflow: visible;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  box-shadow: none;
+}
+.phone-header [data-settings-tile] {
+  min-width: 40px;
+}
+.phone-header [data-settings-tile] svg {
+  width: 20px;
+  height: 20px;
+}
+.phone-header [data-workspace-tile] > span[aria-hidden]:first-child,
+.phone-header [data-settings-tile] > span[aria-hidden]:first-child,
+.phone-header [data-workspace-tile] .ribbon-tile-name {
+  display: none;
+}
+.phone-header [data-workspace-tile] > span:has(> .brand-mark) {
+  align-self: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+.phone-header [data-workspace-tile] .brand-mark {
+  border-radius: 8px !important;
+}
+/* The File pill keeps its chevron only. */
+.phone-header [data-tile-file-pill] {
+  padding: 0;
+  background: none;
+  color: var(--muted-foreground);
+  font-size: 0;
+}
+.phone-header [data-tile-file-pill] svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ── Dock (PT2) ───────────────────────────────────────────────────────────────────────────── */
+.phone-dock {
+  position: fixed;
+  z-index: 45;
+  inset: auto 0 0;
+  display: flex;
+  height: var(--phone-dock-height);
+  padding: 0 max(4px, var(--safe-right)) var(--safe-bottom) max(4px, var(--safe-left));
+  border-top: 1px solid var(--border);
+  background: var(--background);
+  touch-action: manipulation;
+}
+.phone-dock-button {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 14px;
+  outline: none;
+}
+.phone-dock-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 28px;
+  border-radius: 14px;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+.phone-dock-icon svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.8;
+}
+.phone-dock-label {
+  max-width: 100%;
+  padding-inline: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phone-dock-button:active:not(:disabled) .phone-dock-icon {
+  background: var(--accent);
+}
+.phone-dock-button[aria-expanded="true"] {
+  color: var(--info);
+  font-weight: 600;
+}
+.phone-dock-button[aria-expanded="true"] .phone-dock-icon {
+  background: color-mix(in srgb, var(--info) 14%, transparent);
+}
+.phone-dock-button[data-contextual] {
+  color: var(--action-bar-ink);
+}
+.phone-dock-button[data-contextual] .phone-dock-icon {
+  background: var(--action-bar-bg);
+  box-shadow: inset 0 0 0 1px var(--action-bar-border);
+}
+.phone-dock-button[data-contextual][aria-expanded="true"] .phone-dock-icon {
+  background: var(--action-bar-pressed);
+}
+.phone-dock-button:focus-visible .phone-dock-icon {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+.phone-dock-button:disabled {
+  opacity: 0.4;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .phone-dock {
+    inset: 0 0 0 auto;
+    flex-direction: column;
+    justify-content: center;
+    width: var(--phone-dock-width);
+    height: auto;
+    padding: 4px var(--safe-right) max(4px, var(--safe-bottom)) 0;
+    border-top: 0;
+    border-left: 1px solid var(--border);
+  }
+  .phone-dock-button {
+    flex: 0 1 62px;
+    width: 100%;
+    font-size: 10px;
+  }
+  .phone-dock-icon {
+    width: 44px;
+  }
+}
+
+/* The canvas column ends above the dock (beside it on the side). */
+html[data-device="phone"] .editor-layout {
+  height: calc(
+    var(--shell-height) -
+    var(--editor-top, 48px) -
+    max(var(--phone-dock-height), var(--safe-bottom))
+  );
+  /* On its side the whole column stands clear of the camera, so nothing in it has to. */
+  margin-right: max(var(--phone-dock-width), var(--safe-right));
+  margin-left: var(--safe-left);
+}
+/* A start page runs to the window's edges: its card keeps clear of them itself. */
+html[data-device="phone"] .editor-layout:has(.welcome-screen) {
+  height: calc(var(--shell-height) - var(--editor-top, 48px) - var(--phone-dock-height));
+  margin-inline: 0 var(--phone-dock-width);
+}
+/* Inside a project the page is inset, with its rail. */
+html[data-device="phone"] [data-project-workspace] {
+  padding-left: var(--safe-left);
+  & .editor-layout {
+    margin-left: 0;
+  }
+}
+/* A tablet's panels and status bar end above the home indicator. */
+html[data-device="tablet"] .editor-layout {
+  padding-bottom: max(6px, var(--safe-bottom));
+}
+html[data-device="phone"] [data-project-tabs] {
+  margin-right: max(var(--phone-dock-width), var(--safe-right));
+  margin-left: var(--safe-left);
+}
+/* Full bleed, also where the window is wide enough for the desktop's inset panels (on its side). */
+html[data-device="phone"] .editor-layout {
+  gap: 0;
+  padding: 0;
+}
+html[data-device="phone"] .editor-layout > .scene-area {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-device="phone"] .editor-layout > .scene-area .workspace-tile[data-edge-top] {
+  border-radius: 0;
+}
+html[data-device="phone"] .editor-layout > .scene-area .workspace-tile[data-active]::after {
+  content: none;
+}
+
+/* ── Sheets ───────────────────────────────────────────────────────────────────────────────── */
+.phone-sheet-scrim {
+  position: fixed;
+  z-index: 40;
+  inset: 0 var(--phone-dock-width) var(--phone-dock-height) 0;
+  background: rgb(0 0 0 / 0.22);
+}
+.phone-sheet {
+  position: fixed;
+  z-index: 41;
+  inset: auto 0 max(var(--phone-dock-height), var(--keyboard-inset, 0px));
+  display: flex;
+  flex-direction: column;
+  height: 60dvh;
+  max-height: calc(100dvh - max(var(--phone-dock-height), var(--keyboard-inset, 0px)) - 12px);
+  border-top: 1px solid var(--border);
+  border-radius: 18px 18px 0 0;
+  background: var(--background);
+  box-shadow: 0 -8px 28px rgb(0 0 0 / 0.16);
+  color: var(--foreground);
+  outline: none;
+}
+.phone-sheet[data-tall] {
+  height: 92dvh;
+}
+.phone-sheet-handle {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+}
+.phone-sheet-handle > span {
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--foreground) 22%, transparent);
+}
+.phone-sheet-handle:focus-visible > span {
+  background: var(--ring);
+}
+.phone-sheet-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.phone-sheet-body > * {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+/* It runs a little past the edge it came from, so a drag against it shows no gap. */
+.phone-sheet::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 80px;
+  background: inherit;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .phone-sheet {
+    transition: height 180ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .phone-sheet,
+  .phone-sheet[data-tall] {
+    inset: 0 var(--phone-dock-width) var(--keyboard-inset, 0px) auto;
+    width: min(400px, 62vw);
+    height: auto;
+    max-height: none;
+    padding: 8px 0 var(--safe-bottom) 24px;
+    border-top: 0;
+    border-left: 1px solid var(--border);
+    border-radius: 18px 0 0 18px;
+    box-shadow: -8px 0 28px rgb(0 0 0 / 0.16);
+  }
+  .phone-sheet::after {
+    inset: 0 auto 0 100%;
+    width: 0;
+    height: auto;
+  }
+  .phone-sheet-handle {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 28px;
+    height: auto;
+  }
+  .phone-sheet-handle > span {
+    width: 5px;
+    height: 40px;
+  }
+}
+
+/* ── Tools (PT3): the chips and the groups; a narrow tablet's collapsed ribbon shows the groups ── */
+.tools-chips {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 4px 12px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  border-bottom: 1px solid var(--border);
+}
+.tools-chips::-webkit-scrollbar {
+  display: none;
+}
+.tools-chips > button {
+  position: relative;
+  flex-shrink: 0;
+  height: 36px;
+  /* Not the dialogs' 44 px of drawn height: the hit area below has it. */
+  min-height: 36px !important;
+  padding: 0 14px;
+  border-radius: 18px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  white-space: nowrap;
+  outline: none;
+  touch-action: manipulation;
+}
+/* 44 px to the finger, 36 drawn. */
+.tools-chips > button::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+.tools-chips > button[aria-selected="true"] {
+  background: var(--secondary);
+  color: var(--foreground);
+  font-weight: 600;
+}
+.tools-chips > button[data-contextual] {
+  background: var(--action-bar-bg);
+  box-shadow: inset 0 0 0 1px var(--action-bar-border);
+  color: var(--action-bar-ink);
+}
+.tools-chips > button[data-contextual][aria-selected="true"] {
+  background: var(--action-bar-pressed);
+}
+.tools-chips > button:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+.tools-chip-dot {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--info);
+}
+.tools-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 14px 12px 20px;
+}
+.tools-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tools-group h3 {
+  margin: 0 4px 6px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 6px;
+}
+.tools-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 13px 4px 11px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--muted) 70%, transparent);
+  color: var(--foreground);
+  font-size: 12px;
+  line-height: 15px;
+  text-align: center;
+  outline: none;
+  touch-action: manipulation;
+}
+.tools-tile:active,
+.tools-row:active {
+  background: var(--accent);
+}
+.tools-tile:focus-visible,
+.tools-row:focus-visible,
+.tools-more:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+.tools-tile-icon {
+  position: relative;
+  display: flex;
+  height: 24px;
+  color: var(--info);
+}
+.tools-attention {
+  position: absolute;
+  top: -2px;
+  left: -6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--info);
+}
+.tools-tile-label {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+.tools-tile-label > svg {
+  display: inline;
+  width: 12px;
+  height: 12px;
+  margin-left: 2px;
+  color: var(--muted-foreground);
+  vertical-align: -2px;
+}
+/* In the corner instead of after the name: a long name keeps its one line. */
+.tools-tile > .tools-tile-label > svg {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+/* A split button's chevron: a corner of the tile, its touch reaching into the grid's gaps. */
+.tools-split {
+  position: relative;
+  display: flex;
+}
+.tools-split > .tools-tile {
+  flex: 1;
+  min-width: 0;
+}
+.tools-split-more {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  color: var(--muted-foreground);
+  outline: none;
+  touch-action: manipulation;
+}
+.tools-split-more::before {
+  position: absolute;
+  inset: 10px 10px 8px 8px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  content: "";
+}
+.tools-split-more > svg {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  margin: 2px 2px 0 0;
+  transition: transform 150ms ease-out;
+}
+.tools-split-more[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+.tools-split-more:active::before {
+  background: color-mix(in srgb, var(--foreground) 18%, transparent);
+}
+.tools-split-more:focus-visible::before {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+.tools-tile[aria-pressed="true"],
+.tools-tile[data-active] {
+  background: color-mix(in srgb, var(--info) 14%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--info) 55%, transparent);
+}
+.tools-tile[aria-expanded="true"] {
+  background: var(--secondary);
+}
+.tools-tile[data-tone="accept"] {
+  background: rgb(16 185 129 / 0.16);
+}
+.tools-tile[data-tone="cancel"] {
+  background: rgb(239 68 68 / 0.13);
+}
+.tools-tile[aria-disabled] > * {
+  opacity: 0.42;
+}
+/* Opened in place, across the grid, under the tapped button's row. */
+.tools-reason,
+.tools-variants {
+  grid-column: 1 / -1;
+}
+.tools-reason {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--severity-warning-bg, var(--secondary));
+  color: var(--severity-warning-fg, var(--foreground));
+  font-size: 13px;
+  line-height: 18px;
+}
+.tools-rows {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.tools-variants {
+  margin-top: 0;
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
+}
+.tools-rows h4 {
+  margin: 0;
+  padding: 10px 12px 2px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 600;
+}
+.tools-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 6px 12px;
+  color: var(--foreground);
+  font-size: 14px;
+  line-height: 18px;
+  text-align: left;
+  outline: none;
+  touch-action: manipulation;
+}
+.tools-row + .tools-row {
+  border-top: 1px solid var(--border);
+}
+.tools-row-icon {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  width: 20px;
+  color: var(--info);
+}
+.tools-row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.tools-row-text > small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 16px;
+}
+.tools-row[aria-disabled] .tools-row-icon {
+  opacity: 0.42;
+}
+.tools-row[aria-disabled] .tools-row-text {
+  color: var(--muted-foreground);
+}
+.tools-row-check {
+  color: var(--info);
+}
+.tools-row-check svg {
+  width: 18px;
+  height: 18px;
+}
+.tools-more {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: var(--info);
+  font-size: 13px;
+  font-weight: 500;
+  outline: none;
+}
+.tools-more-count {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+.tools-more svg {
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  transition: transform 150ms ease-out;
+}
+.tools-more[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+/* A session's own fields and a mode's row, drawn for the ribbon's height: let them wrap and grow. */
+.tools-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 8px;
+  padding-inline: 4px;
+}
+.tools-content :is(button, [role="combobox"]) {
+  min-height: 40px;
+}
+.tools-content :is(input:not([type="checkbox"], [type="radio"]), [role="combobox"]) {
+  min-height: 40px;
+  font-size: 16px;
+}
+.tools-content:empty {
+  display: none;
+}
+.tools-exclusive {
+  align-content: flex-start;
+  padding: 14px;
+}
+.tools-exclusive button {
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 14px;
+}
+/* The way out comes first here too (the dock has it at all times), and no key is named. */
+.tools-exclusive .editor-ribbon-walk {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tools-exclusive button[aria-keyshortcuts="Escape"] {
+  order: -1;
+}
+.tools-exclusive kbd {
+  display: none;
+}
+/* Walk's icon buttons have their names in tooltips. */
+.tools-exclusive button[data-size^="icon"][aria-label]::after {
+  content: attr(aria-label);
+  margin-left: 6px;
+}
+
+/* ── View ─────────────────────────────────────────────────────────────────────────────────── */
+.phone-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 12px 20px;
+}
+.phone-view-extra:empty {
+  display: none;
+}
+.phone-view-docks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.phone-view-docks:empty {
+  display: none;
+}
+.phone-view-docks button {
+  min-height: 44px;
+}
+.phone-view-status .canvas-status {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font-size: 14px;
+}
+.phone-view-status :is(.toolbar-scroll, .toolbar-scroll-viewport) {
+  display: block;
+  overflow: visible;
+}
+.phone-view-status .toolbar-scroll-chevron {
+  display: none;
+}
+.phone-view-status .toolbar-scroll-content.status-bar-content {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  width: auto;
+  min-width: 0;
+}
+.phone-view-status :is(.status-bar-group, .status-bar-group > span, .status-bar-middle) {
+  display: contents;
+}
+/* What a mouse's pointer is over: nothing on a phone. */
+.phone-view-status
+:is(.status-bar-middle:has(> .status-bar-hint), .status-bar-middle > :not(.status-bar-item)) {
+  display: none;
+}
+.phone-view-status .status-bar-item {
+  position: relative;
+  display: flex;
+  align-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1px 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 12px;
+  overflow: hidden;
+  border: 1px solid var(--border) !important;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 18px;
+  text-align: left;
+  white-space: normal;
+}
+.phone-view-status button.status-bar-item {
+  font-size: 14px;
+}
+.phone-view-status .status-bar-item svg {
+  width: 16px;
+  height: 16px;
+}
+/* The desktop says what an item is in its tooltip: here its name stands over its value. */
+.phone-view-status .status-bar-item:is([aria-label], [data-testid="status-scale"])::before {
+  content: attr(aria-label);
+  flex: 1 0 100%;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 14px;
+}
+.phone-view-status .status-bar-item[aria-label="Getting started"]::before {
+  content: none;
+}
+.phone-view-status .activity-slot {
+  width: auto;
+  max-width: none;
+}
+
+/* ── Menus (PT1) ──────────────────────────────────────────────────────────────────────────── */
+/*
+ * A menu of the header is a card across the window under the row, its submenus the same card in its
+ * place (`phone-menu.tsx`). The account menu is the cloud's own: found by the settings entries it
+ * hosts. Radix places a menu through its wrapper's inline style, hence the `!important`.
+ */
+html[data-device="phone"]
+[data-radix-popper-content-wrapper]:has(
+  > :is(.phone-menu, [role="menu"]:has([data-settings-entry="settings"]))
+) {
+  inset: calc(var(--safe-top) + 52px) max(8px, var(--phone-dock-width), var(--safe-right)) auto
+    max(8px, var(--safe-left)) !important;
+  min-width: 0 !important;
+  transform: none !important;
+}
+html[data-device="phone"]
+  [data-radix-popper-content-wrapper]
+  > :is(.phone-menu, [role="menu"]:has([data-settings-entry="settings"])) {
+  width: 100% !important;
+  max-width: 460px;
+  max-height: calc(100dvh - var(--safe-top) - var(--phone-dock-height) - 64px) !important;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--popover);
+  backdrop-filter: none;
+  transform-origin: top !important;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  html[data-device="phone"]
+    [data-radix-popper-content-wrapper]:has(
+      > :is(.phone-menu, [role="menu"]:has([data-settings-entry="settings"]))
+    ) {
+    top: 42px !important;
+  }
+  html[data-device="phone"]
+    [data-radix-popper-content-wrapper]
+    > :is(.phone-menu, [role="menu"]:has([data-settings-entry="settings"])) {
+    max-height: calc(100dvh - 50px) !important;
+  }
+}
+html[data-device="phone"]
+  :is(.phone-menu, [role="menu"]:has([data-settings-entry="settings"]))
+  :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]) {
+  min-height: 44px;
+  font-size: 15px;
+}
+html[data-device="phone"] .phone-menu [data-hub-current] {
+  display: none;
+}
+/* The keys mean nothing here and take the names' room. */
+html[data-device="phone"]
+  :is(.phone-menu, [role="menu"]:has([data-settings-entry="settings"]))
+  :is(kbd, [data-slot="menu-shortcut"], [data-shortcut-keys]) {
+  display: none;
+}
+/* While a submenu is open its parent is not seen under it. */
+html[data-device="phone"]
+:is(.phone-menu, [role="menu"]:has([data-settings-entry="settings"])):has(
+  [aria-haspopup="menu"][data-state="open"]
+) {
+  opacity: 0;
+}
+html[data-device="phone"] .phone-menu-back {
+  position: sticky;
+  top: -6px;
+  z-index: 1;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--popover);
+  font-weight: 600;
+}
+html[data-device="phone"] .phone-submenu {
+  animation-name: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-device="phone"] .phone-submenu[data-state="open"] {
+    animation: phone-submenu-in 160ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+@keyframes phone-submenu-in {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+}
+
+/* The scale's button is its value alone; the grid names it like the rest. */
+.phone-view-status .status-bar-item[data-testid="status-scale"]::before {
+  content: "View scale";
+}
+
+/* The apps' strip of the header's menu: each as wide as its name asks, so none is cut at 360 px. */
+html[data-device="phone"] .phone-menu [data-hub-app] {
+  flex: 1 1 auto;
+  gap: 6px;
+  padding-inline: 6px;
+  font-size: 14px;
+}

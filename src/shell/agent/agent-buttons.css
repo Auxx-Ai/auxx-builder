@@ -1,0 +1,50 @@
+/*
+ * The ribbon's Agent tab (`AgentMenuButton`): the agent avatar's violet-lime conic glow
+ * (`agent-panel.css`) at a lower chroma, blurred behind the tab's label and turning through the hues; brighter on
+ * hover and while the panel is open, its underline the same rainbow.
+ */
+.ribbon-agent-glow,
+.ribbon-agent-underline {
+  background: conic-gradient(
+    in oklch decreasing hue,
+    oklch(68% 0.13 292.717),
+    oklch(90% 0.11 126.665),
+    oklch(74% 0.1 293.541),
+    oklch(68% 0.13 292.717)
+  );
+}
+.ribbon-agent-glow {
+  filter: blur(7px);
+  opacity: 0.35;
+  transition: opacity 150ms ease-out;
+  animation: ribbon-agent-hue 6s linear infinite;
+}
+.ribbon-agent-tab:hover .ribbon-agent-glow,
+.ribbon-agent-tab[aria-pressed="true"] .ribbon-agent-glow {
+  opacity: 0.6;
+}
+.ribbon-agent-underline {
+  animation: ribbon-agent-hue-sharp 6s linear infinite;
+}
+@keyframes ribbon-agent-hue {
+  from {
+    filter: blur(7px) hue-rotate(0deg);
+  }
+  to {
+    filter: blur(7px) hue-rotate(360deg);
+  }
+}
+@keyframes ribbon-agent-hue-sharp {
+  from {
+    filter: hue-rotate(0deg);
+  }
+  to {
+    filter: hue-rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ribbon-agent-glow,
+  .ribbon-agent-underline {
+    animation: none;
+  }
+}

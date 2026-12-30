@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Hardened runtime entitlements for Auxx Builder (desktop app plan, D8). V8 needs JIT for
+  JavaScript and WebAssembly (the geometry kernels, pdf.js); nothing else is requested: no camera,
+  microphone, network server or unsigned library loading.
+-->
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.cs.allow-jit</key>
+  <true/>
+</dict>
+</plist>

@@ -1,0 +1,110 @@
+.pdf-touch-pages button[data-testid="touch-page"] {
+  min-width: 56px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pdf-touch-pages button[data-testid="touch-page"] span {
+  color: var(--muted-foreground);
+}
+.pdf-touch-display {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pdf-touch-display-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 6px;
+}
+.pdf-touch-display-grid button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 60px;
+  padding: 6px 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 11px;
+  line-height: 13px;
+  text-align: center;
+}
+.pdf-touch-display-grid button svg {
+  width: 20px;
+  height: 20px;
+}
+.pdf-touch-display-grid button[aria-pressed="true"] {
+  border-color: var(--info);
+  background: var(--severity-info-bg);
+  color: var(--severity-info-fg);
+}
+.pdf-touch-display-grid button:disabled {
+  opacity: 0.45;
+}
+/* Rev, Level, Overlay and Stitch: the desktop bar's menus at a finger's size. */
+.pdf-touch-display-levels,
+.pdf-touch-display-levels .toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pdf-touch-display-levels button {
+  height: 44px;
+  padding-inline: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+}
+/* The workspace places the bar (`.workspace-active-toolbar`); it stands on a running tool's bar. */
+html[data-device="phone"] .workspace-active-toolbar > .pdf-touch-toolbar {
+  margin-bottom: var(--phone-action-bar-height, 0px);
+}
+@media (orientation: landscape) {
+  /* On its side the column has no room for the pages beside a running tool's bar. */
+  html[data-device="phone"]:has(.phone-action-bar) .pdf-touch-pages {
+    display: none;
+  }
+  /* In a project the tabs take a row of it: the page number stays, which lists the pages. */
+  html[data-device="phone"]
+    [data-project-workspace]
+    .pdf-touch-pages
+    button:not([data-testid="touch-page"]) {
+    display: none;
+  }
+}
+/* The glow is drawn for the status bar's top edge; in a phone's View sheet it lies over the row. */
+.phone-sheet [data-glow-halo] {
+  display: none;
+}
+/* Accept and Cancel stay in reach while a text is typed: the bar stands on the keyboard. */
+@media (orientation: portrait) {
+  html[data-device="phone"]:has([data-pdf-page-view]) .phone-action-bar {
+    bottom: max(0px, calc(var(--keyboard-inset, 0px) - var(--phone-dock-height, 0px)));
+  }
+}
+@media (orientation: landscape) {
+  html[data-device="phone"]:has([data-pdf-page-view]) .phone-action-bar {
+    bottom: var(--keyboard-inset, 0px);
+  }
+}
+/* A running tool's typed values: a page has no view cube beside them (`touch-badge-dock.css`). */
+html[data-device] [data-pdf-page-view] .touch-badge-dock {
+  max-width: calc(100% - 16px);
+}
+/* A condition's totals stand under its name with a finger: beside its buttons they were cut off. */
+html[data-pointer-kind="touch"]
+  [data-takeoff-kind="condition"]
+  button:has(> span > [data-condition-values]:not(:empty)) {
+  flex-flow: column;
+  align-items: flex-start;
+  gap: 0;
+
+  & > span {
+    flex: none;
+    max-width: 100%;
+  }
+}

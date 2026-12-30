@@ -1,0 +1,165 @@
+/*
+ * AuxxAI uses Tailwind v4 global.css and Inter (apps/web/src/app/layout.tsx).
+ *    Keep the copied shared theme authoritative; builder layout lives in app/styles.css.
+ */
+@import "./styles/global.css";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-700.css";
+/* Arimo for the Estimator's Arial-style sans tables; declarations only, a face downloads when text */
+@import "@fontsource/arimo/latin-400.css";
+@import "@fontsource/arimo/latin-400-italic.css";
+@import "@fontsource/arimo/latin-700.css";
+@import "@fontsource/arimo/latin-700-italic.css";
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+@layer base {
+  html {
+    font-family: var(--font-sans);
+  }
+}
+/* Severity colours of issue markers, viewport action buttons and the issues list (app/styles.css). */
+:root {
+  --severity-warning-fg: #854d0e;
+  --severity-warning-bg: rgba(254, 243, 199, 0.65);
+  --severity-warning-border: rgba(217, 164, 65, 0.55);
+  --severity-error-fg: #991b1b;
+  --severity-error-bg: #fee2e2;
+  --severity-error-border: #dc7373;
+  --severity-info-fg: #1e40af;
+  --severity-info-bg: #dbeafe;
+  --severity-info-border: #759cda;
+  /* The action bar (app/styles.css): a very light amber, told apart from the grey toolbar above. */
+  --action-bar-bg: #fdf6dd;
+  --action-bar-border: #ead9a8;
+  --action-bar-hover: #f6e8b6;
+  --action-bar-pressed: #efd98f;
+  --action-bar-active: #e9cf78;
+  --action-bar-ink: #3b2f0b;
+  --action-bar-track: #e4cf8a;
+  /* A slider's fill and thumb in the bar. */
+  --action-bar-accent: #b4831a;
+  --action-bar-field: 255 253 245;
+  --action-bar-field-border: 226 205 148;
+  --action-bar-field-focus: 201 172 92;
+  /* The inspector's lock bar (editor-inspector.tsx): the action bar's recipe in a very light red. */
+  --lock-bar-bg: #fdeaea;
+  --lock-bar-border: #f0c4c4;
+  --lock-bar-hover: #f8d2d2;
+  --lock-bar-active: #f0b6b6;
+  --lock-bar-ink: #7f1d1d;
+  /*
+   * The command line's entry points (`/`): the scene toolbar's button, the right-click menu's
+   *      Command row (the `command` menu variant) and the command search's keycap; inverted ink, a
+   *      dark chip on light and a light one on dark.
+   */
+  --command-line-bg: #27272a;
+  --command-line-border: #3f3f46;
+  --command-line-hover: #3f3f46;
+  --command-line-ink: #fafafa;
+  --command-line-icon: #d4d4d8;
+  --command-line-key: #3f3f46;
+  /* The cloud badge on a cloud document's icon (ui/document-icon.tsx): synced, waiting, refused. */
+  --cloud-badge-synced: rgb(var(--good-600));
+  --cloud-badge-pending: #d97706;
+  --cloud-badge-error: var(--destructive);
+}
+.dark {
+  --severity-warning-fg: #fde68a;
+  --severity-warning-bg: rgba(66, 47, 19, 0.65);
+  --severity-warning-border: rgba(184, 137, 56, 0.55);
+  --severity-error-fg: #fecaca;
+  --severity-error-bg: #451b1b;
+  --severity-error-border: #b85c5c;
+  --severity-info-fg: #bfdbfe;
+  --severity-info-bg: #172b47;
+  --severity-info-border: #6084bd;
+  --action-bar-bg: #2f2a1e;
+  --action-bar-border: #4f4429;
+  --action-bar-hover: #3d3523;
+  --action-bar-pressed: #564824;
+  --action-bar-active: #65542a;
+  --action-bar-ink: #f3e3b0;
+  --action-bar-track: #241f15;
+  --action-bar-accent: #dcb552;
+  --action-bar-field: 36 32 22;
+  --action-bar-field-border: 88 75 44;
+  --action-bar-field-focus: 140 118 62;
+  --lock-bar-bg: #33201f;
+  --lock-bar-border: #5a302e;
+  --lock-bar-hover: #452927;
+  --lock-bar-active: #6a3835;
+  --lock-bar-ink: #f6c9c5;
+  --command-line-bg: #e4e4e7;
+  --command-line-border: #d4d4d8;
+  --command-line-hover: #d4d4d8;
+  --command-line-ink: #18181b;
+  --command-line-icon: #3f3f46;
+  --command-line-key: #f4f4f5;
+  --cloud-badge-synced: rgb(var(--good-700));
+  --cloud-badge-pending: #fbbf24;
+  --cloud-badge-error: var(--destructive);
+}
+/*
+ * Inside the action bar the shared controls read the bar's colours through their own tokens:
+ *    `ghost` hover is `--accent`, a pressed `secondary` button `--secondary`, the radio tab's track
+ *    `--input`, an input's fill and borders `--primary-50/200/300`. Menus and tooltips open in a
+ *    portal outside the bar and keep the neutral colours.
+ */
+.editor-action-status {
+  --accent: var(--action-bar-hover);
+  --accent-foreground: var(--action-bar-ink);
+  --secondary: var(--action-bar-pressed);
+  --secondary-foreground: var(--action-bar-ink);
+  --input: var(--action-bar-track);
+  --primary-50: var(--action-bar-field);
+  --primary-100: var(--action-bar-field);
+  --primary-200: var(--action-bar-field-border);
+  --primary-300: var(--action-bar-field-focus);
+  --primary-400: var(--action-bar-field-focus);
+}
+/*
+ * The lock bar of a locked record's inspector: its `ghost` Unlock button reads the bar's red the
+ *    same way.
+ */
+.inspector-lock-bar {
+  --accent: var(--lock-bar-hover);
+  --accent-foreground: var(--lock-bar-ink);
+  border-bottom: 1px solid var(--lock-bar-border);
+  background: var(--lock-bar-bg);
+  color: var(--lock-bar-ink);
+}
+.inspector-lock-bar button:active:not(:disabled) {
+  background: var(--lock-bar-active);
+  color: var(--lock-bar-ink);
+}
+/*
+ * Embedded viewport scroll bounds are builder-specific. The on-screen keyboard covers
+ *    `--keyboard-inset` at the bottom (ui/lib/use-visual-viewport.ts; 0 with a mouse and while the
+ *    keyboard is closed), which `100dvh` does not see.
+ */
+[data-slot="dialog-content"] {
+  max-height: calc(100dvh - var(--keyboard-inset, 0px) - 2rem);
+}
+[data-slot="dialog-content"] > div:first-child {
+  overflow: hidden;
+  max-height: calc(100dvh - var(--keyboard-inset, 0px) - 2.5rem);
+}
+
+/* A phone has no gutter around the dialog (`DialogContent`): the card may fill the height. */
+@media (max-width: 639.98px) {
+  [data-slot="dialog-content"],
+  [data-slot="dialog-content"] > div:first-child {
+    max-height: calc(100dvh - var(--keyboard-inset, 0px));
+  }
+}
+
+@media (min-width: 640px) {
+  [data-slot="dialog-content"][data-position="tc"] {
+    max-height: calc(100dvh - var(--keyboard-inset, 0px) - 56px);
+  }
+  [data-slot="dialog-content"][data-position="tc"] > div:first-child {
+    max-height: calc(100dvh - var(--keyboard-inset, 0px) - 64px);
+  }
+}

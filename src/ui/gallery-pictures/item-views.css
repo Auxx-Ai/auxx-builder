@@ -1,0 +1,30 @@
+/*
+ * The View menu's pictures (item-views.tsx). Theme colors only: the panel in a muted mix, preview
+ *    boxes on the background with accent glyphs, names as muted bars, counts lighter.
+ */
+.gp-iv-panel {
+  fill: color-mix(in oklab, var(--muted-foreground) 8%, var(--background));
+  stroke: color-mix(in oklab, var(--muted-foreground) 55%, var(--background));
+  stroke-width: 0.6;
+}
+.gp-iv-box {
+  fill: var(--background);
+  stroke: color-mix(in oklab, var(--muted-foreground) 70%, var(--background));
+  stroke-width: 0.6;
+}
+.gp-iv-glyph {
+  fill: color-mix(in oklab, var(--action-bar-accent) 22%, var(--background));
+  stroke: var(--action-bar-accent);
+  stroke-width: 0.8;
+}
+.gp-iv-icon {
+  fill: color-mix(in oklab, var(--action-bar-accent) 30%, var(--background));
+  stroke: var(--action-bar-accent);
+  stroke-width: 0.6;
+}
+.gp-iv-label {
+  fill: color-mix(in oklab, var(--muted-foreground) 75%, var(--background));
+}
+.gp-iv-end {
+  fill: color-mix(in oklab, var(--muted-foreground) 40%, var(--background));
+}

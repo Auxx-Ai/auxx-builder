@@ -1,0 +1,135 @@
+/*
+ * The project tab bar's app tabs (project routes plan) carry the app's mark at the tab's icon size.
+ * The PDF app's own tile tabs always show inside a project, also for one tile: the project tab bar
+ * names apps, the tile tabs name documents.
+ */
+[data-project-tabs] .brand-mark {
+  height: 14px;
+  width: 14px;
+  border-radius: 3px;
+}
+
+/*
+ * P13: inside a project the rail replaces each app's own Project (set) section: the PDF app's Set
+ * panel and the builder's and the Estimator's Set section.
+ */
+[data-project-workspace] [data-split-section="set"],
+[data-project-workspace] [data-testid="builder-set-section"],
+[data-project-workspace] [data-testid="estimate-set-section"] {
+  display: none;
+}
+
+/*
+ * A phone: upright, the rail is a row under the tabs instead of a column that takes the drawing's
+ * width; its panel is as wide as the window. Every control is a finger's height.
+ */
+html:is([data-device="phone"], [data-device="tablet"]) [data-project-rail] button {
+  width: 40px;
+  height: 44px;
+}
+html[data-device="phone"] [data-project-tabs] {
+  scrollbar-width: none;
+}
+html[data-device="phone"] :is([data-project-tabs], [data-project-overview]) button {
+  min-height: 40px;
+}
+html[data-device="phone"] [data-project-overview] {
+  padding: 12px max(12px, var(--safe-right)) max(12px, var(--safe-bottom)) 12px;
+}
+html[data-device="phone"] [data-project-overview] > div:has(> h1) {
+  flex-wrap: wrap;
+}
+html[data-device="tablet"] [data-project-overview] button {
+  min-height: 36px;
+}
+/* The Items panel's rows. */
+html:is([data-device="phone"], [data-device="tablet"])
+  [data-project-items-by-kind]
+  .group\/tree-row
+  button {
+  min-width: 40px;
+  min-height: 44px;
+}
+/* A phone on its side: the rail is taller than the page with an app's own button on it. */
+@media (orientation: landscape) {
+  html[data-device="phone"] [data-project-rail] {
+    gap: 0;
+    padding-block: 2px;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  html[data-device="phone"] [data-project-rail] > :is(button, div) {
+    flex: none;
+  }
+}
+@media (orientation: portrait) {
+  html[data-device="phone"] [data-project-workspace] {
+    --project-rail-row: 52px;
+  }
+  /*
+   * The rail is a row over the page, so the page is as tall as it says rather than as its content:
+   *      `flex-1` of a column with no height of its own gave the overview no end to scroll to and an app
+   *      inside a project no height at all. The overview's height counts the header and the tabs, not
+   *      the rail's row.
+   */
+  html[data-device="phone"] [data-project-workspace] > .flex-1 {
+    flex: none;
+  }
+  html[data-device="phone"] [data-project-workspace] > div.flex-1 {
+    padding-bottom: var(--project-rail-row);
+  }
+  html[data-device="phone"] :has(> [data-project-rail]) {
+    flex-direction: column;
+  }
+  html[data-device="phone"] [data-project-rail] {
+    flex-direction: row;
+    justify-content: space-around;
+    width: auto;
+    height: var(--project-rail-row, 52px);
+    margin: 0;
+    gap: 0;
+    padding: 0 4px;
+    border-width: 0 0 1px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  /* Upright there is room for each button's name under its icon. */
+  html[data-device="phone"] [data-project-rail] > button {
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 2px;
+    width: auto;
+    min-width: 0;
+    height: 48px;
+    padding: 0 2px;
+  }
+  html[data-device="phone"] [data-project-rail] > button::after {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 10.5px;
+    font-weight: 500;
+    line-height: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    content: attr(data-rail-label);
+  }
+  html[data-device="phone"] [data-project-rail] > button[data-agent-rail-button]::after {
+    content: attr(aria-label);
+  }
+  html[data-device="phone"] [data-project-rail] > span {
+    width: 1px;
+    height: 24px;
+    margin: 0;
+  }
+  html[data-device="phone"] [data-project-rail-panel] {
+    top: var(--project-rail-row, 52px);
+    bottom: 0;
+    left: 0;
+    width: 100% !important;
+    border-width: 0;
+    border-radius: 0;
+  }
+  html[data-device="phone"] [data-project-rail-panel-resize] {
+    display: none;
+  }
+}

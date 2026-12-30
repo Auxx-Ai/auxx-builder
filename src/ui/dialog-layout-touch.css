@@ -1,0 +1,172 @@
+/*
+ * The Manage and export dialogs on a phone and a tablet: what they hold stays inside the card, and
+ * the footer stays in reach (the shared dialog rules are in components/touch-overlays.css). The
+ * layout is the root's `data-device`, so a desktop window with a mouse keeps its own.
+ */
+
+/*
+ * A pane never exceeds its card, and leaves room for the title bar and the footer (44 px and
+ *    54 px), also over the keyboard.
+ */
+html:is([data-device="phone"], [data-device="tablet"])
+  [data-slot="dialog-content"]
+  :is([data-slot="dialog-sidebar-pane"], div:first-child > [class~="max-sm:max-w-full!"]) {
+  max-width: 100% !important;
+}
+html[data-device="phone"] [data-slot="dialog-content"] [data-slot="dialog-sidebar-pane"] {
+  max-height: calc(
+    100dvh -
+    var(--keyboard-inset, 0px) -
+    var(--safe-top) -
+    100px -
+    max(12px, var(--safe-bottom) - var(--keyboard-inset, 0px))
+  );
+}
+
+html:is([data-device="phone"], [data-device="tablet"]) [data-slot="dialog-content"] {
+  /* An empty state's text wraps to more lines than its fixed height holds. */
+  [data-slot="empty-section"][class~="h-24"] {
+    height: auto;
+    min-height: 96px;
+    padding-block: 16px;
+  }
+  /* The bar over a pane is as high with a name alone as with buttons, level with the sidebar's. */
+  [data-slot="dialog-sidebar-pane"] > div > [class~="h-[30px]"]:first-child {
+    height: auto;
+    min-height: 44px;
+  }
+  /* Starting view. */
+  [data-starting-view-option] {
+    min-height: 44px !important;
+  }
+  /* An angle and its × (Fitting angles). */
+  [data-angle-chips-editor] {
+    gap: 6px;
+  }
+  [data-angle-chip] {
+    height: 36px;
+    padding-inline: 10px 0;
+    font-size: 13px;
+
+    & > button {
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      min-width: 36px !important;
+      height: 36px;
+      min-height: 36px !important;
+      padding: 0;
+    }
+  }
+}
+
+/* Export DXF: the sections scroll as one instead of running over each other. */
+html[data-device="phone"] [data-export-dxf-body] {
+  overflow-y: auto;
+
+  & > * {
+    flex-shrink: 0;
+  }
+}
+
+/* Ramp rules: Duplicate and Delete preset under each other where they do not fit. */
+html[data-device="phone"] [data-ramp-preset-actions] {
+  flex-wrap: wrap;
+}
+
+/* Toposolid from points: one column over the card's width, or two that share it. */
+html:is([data-device="phone"], [data-device="tablet"]) [data-from-points] {
+  & > div {
+    flex: 1 1 19rem;
+    width: auto;
+    min-width: 0;
+  }
+  [data-points-frame] {
+    width: 100% !important;
+  }
+}
+
+/* Revit export's own footer: its buttons share the width, as in every phone dialog. */
+@media (width < 640px) {
+  html[data-device="phone"] [data-revit-export] > div:last-child > button {
+    flex: 1 1 0;
+    min-width: fit-content;
+  }
+}
+
+/* Revit export on a phone on its side: the picture gives way to the title bar and the years. */
+@media (orientation: landscape) {
+  html[data-device="phone"] [data-revit-export] [data-revit-downgrade-stage] {
+    height: clamp(72px, calc(100dvh - var(--keyboard-inset, 0px) - var(--safe-top) - 250px), 240px);
+  }
+}
+
+/*
+ * Projects on an upright phone: the project's name and actions over the filter and the project
+ *    list; while the name is typed its field takes the bar.
+ */
+@media (width < 640px) {
+  html[data-device="phone"] [data-testid="sets-dialog"] [class~="h-[30px]"] {
+    flex-wrap: wrap;
+    row-gap: 0;
+
+    & > [data-slot="dialog-sidebar-phone-bar"] {
+      order: 1;
+      height: 44px;
+    }
+    /* The bar has the project's ⋯ of its own. */
+    [data-slot="dialog-sidebar-phone-bar"] [aria-label^="Project actions"] {
+      display: none;
+    }
+    & > .truncate {
+      flex-basis: 0;
+      min-height: 44px;
+    }
+    & > .dialog-sidebar-pane-toolbar-scroll {
+      order: 2;
+      flex: 1 1 100%;
+      min-height: 44px;
+      margin-inline-start: -8px;
+      border-top: 1px solid var(--border);
+
+      [data-slot="input-group"] {
+        flex: 1;
+        width: auto;
+        border-left: 0;
+      }
+      :is(.toolbar-scroll-content > div) {
+        flex: 1;
+      }
+    }
+    &:has([data-rename-field])
+      :is(
+        .dialog-sidebar-pane-toolbar-scroll,
+        [data-slot="dialog-sidebar-phone-bar"],
+        [data-testid="sets-dialog-phase"],
+        [data-testid="sets-dialog-add"],
+        [data-testid="sets-dialog-menu"]
+      ) {
+      display: none;
+    }
+  }
+}
+
+/* A body inside a pane (steel fabrication) scrolls with the pane instead of stopping short of it. */
+html[data-device="phone"] [data-slot="dialog-sidebar-pane"] [class*="max-h-[min(60dvh"] {
+  max-height: none;
+}
+
+/* Project guide: an entry's properties under its text. */
+@media (width < 640px) {
+  html[data-device="phone"]
+    [data-project-guide-view]
+    div:has(> aside[aria-label="Entry properties"]) {
+    flex-direction: column;
+
+    & > aside {
+      width: 100%;
+      border-top: 1px solid var(--border);
+      border-left: 0;
+    }
+  }
+}

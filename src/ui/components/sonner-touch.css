@@ -1,0 +1,8 @@
+/* While a dialog is open on a phone its toasts sit over the dialog's footer buttons. */
+html[data-device="phone"]:has([data-slot="dialog-content"]) {
+  --phone-toast-inset: calc(
+    var(--keyboard-inset, 0px) +
+    max(12px, var(--safe-bottom) - var(--keyboard-inset, 0px)) +
+    60px
+  );
+}

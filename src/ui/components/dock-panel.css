@@ -1,0 +1,116 @@
+/*
+ * A left panel as a sheet on a phone (phone and tablet layout, `DockPanel` with `phoneSheet`): over
+ * most of the width, its rows a finger high without room for what a phone does not use.
+ */
+.dock-panel-sheet[data-phone-sheet] {
+  width: min(88vw, 400px) !important;
+  /* Above the dock, and beside its rail on a phone on its side. */
+  bottom: max(var(--phone-dock-height, 0px), var(--keyboard-inset, 0px)) !important;
+  max-width: calc(100vw - var(--phone-dock-width, 0px) - 48px) !important;
+  padding-top: var(--safe-top);
+  padding-left: var(--safe-left);
+  border-radius: 0 16px 16px 0;
+}
+.dock-panel-sheet[data-phone-sheet] [data-slot="scroll-area-viewport"] {
+  padding-bottom: calc(12px + max(0px, var(--safe-bottom) - var(--phone-dock-height, 0px)));
+}
+.dock-panel-sheet[data-phone-sheet] > [data-slot="panel-header"] {
+  height: auto;
+  min-height: 48px;
+}
+.dock-panel-scrim {
+  position: fixed;
+  z-index: 44;
+  inset: 0 var(--phone-dock-width, 0px) var(--phone-dock-height, 0px) 0;
+  background: rgb(0 0 0 / 0.3);
+  animation: dock-panel-scrim-in 0.2s;
+}
+@keyframes dock-panel-scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+/*
+ * The browser's rows: no column of checkboxes (a phone opens a view, it does not check several)
+ * until rows are checked, and the icon opens the row as its name does.
+ */
+.dock-panel-sheet[data-phone-sheet].tools-panel [data-tree-row-lead]:not([data-selecting]) {
+  width: 28px;
+  pointer-events: none;
+
+  & > span {
+    opacity: 1;
+  }
+  & > div {
+    display: none;
+  }
+  &:has(> span:empty) {
+    display: none;
+  }
+}
+.dock-panel-sheet[data-phone-sheet].tools-panel .group\/tree-row {
+  position: relative;
+}
+/*
+ * The chevron after a name: a finger high, narrower than one, so names keep the room. The space
+ *    beside it opens the row as its name does.
+ */
+html:is([data-device="phone"], [data-device="tablet"])
+  .tools-panel.tools-panel
+  .group\/tree-row
+  > button[aria-expanded] {
+  min-width: 36px;
+}
+/* A section with a lock and an eye beside its ⋯ and +: narrower ones, so its name is not cut. */
+html:is([data-device="phone"], [data-device="tablet"])
+  .tools-panel.tools-panel
+  .group\/tree-row:has([data-layer-toggles]) {
+  column-gap: 0;
+
+  & > button[aria-expanded] {
+    min-width: 30px;
+  }
+  & [data-section-row-actions] {
+    gap: 0;
+  }
+  & [data-row-hover-actions] {
+    width: auto;
+    min-width: 36px;
+  }
+  & [data-row-hover-actions] button {
+    width: 36px;
+    min-width: 36px;
+  }
+  & [data-section-row-actions] button,
+  & [data-layer-toggles] button {
+    width: 36px;
+    min-width: 36px;
+  }
+}
+@media (max-width: 380px) {
+  html[data-device="phone"]
+    .tools-panel.tools-panel
+    .group\/tree-row:has([data-layer-toggles])
+    :is([data-section-row-actions], [data-layer-toggles], [data-row-hover-actions])
+    button {
+    width: 32px;
+    min-width: 32px;
+  }
+  html[data-device="phone"]
+    .tools-panel.tools-panel
+    .group\/tree-row:has([data-layer-toggles])
+    [data-row-hover-actions] {
+    min-width: 32px;
+  }
+}
+/* The rows' guide line stays behind a section's search. */
+html:is([data-device="phone"], [data-device="tablet"]) .tools-panel [data-slot="section-toolbar"] {
+  position: relative;
+  z-index: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-panel-sheet[data-phone-sheet],
+  .dock-panel-scrim {
+    animation-duration: 1ms !important;
+  }
+}

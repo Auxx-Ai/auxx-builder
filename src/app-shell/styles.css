@@ -1,0 +1,4257 @@
+* {
+  box-sizing: border-box;
+}
+/* The app fills the window: no rubber-band bounce or scroll chaining on the page itself. */
+html,
+body {
+  overscroll-behavior: none;
+}
+body {
+  margin: 0;
+  color: var(--foreground);
+  background: var(--muted);
+  font: 13px / 1.5 var(--font-sans);
+}
+/*
+ * The shell height: the embed's height from the Shopify bridge (`--planner-height`), else the
+ * dynamic viewport. While a text field has the focus on a coarse pointer, `use-visual-viewport.ts`
+ * overrides it on the root element with the height in px it had at the focus, so the canvas keeps
+ * its size while the on-screen keyboard is open.
+ */
+:root {
+  --shell-height: var(--planner-height, 100dvh);
+}
+#root {
+  height: var(--shell-height);
+  overflow: hidden;
+}
+/*
+ * On touch the page itself never scrolls: the browser would pan it to show a focused field and
+ * leave it there. This is our own document in the standalone app and inside the Shopify iframe
+ * alike (the frame is as high as `--planner-height`, so the fixed box is the same box); the host
+ * page around the iframe is not ours and is not touched.
+ */
+@media (pointer: coarse) {
+  html,
+  body {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+}
+/*
+ * Stacking order of the editor scene area. The viewport, its canvas overlays and the floating
+ * controls share one stacking context (neither .scene-area nor .viewport creates one), so every
+ * value below is compared with every other. Two layers, each ordered internally:
+ * - the in-canvas annotation layer (children of .viewport and of the canvas container) always
+ *   stays below
+ * - the viewport control layer: toolbars, panel toggles, status prompts and floating panels.
+ * Menus, popovers, dialogs and tooltips are portalled to the body at z-50 and above, so they stay
+ * above both layers.
+ */
+:root {
+  /* Annotation layer. */
+  --z-canvas-overlay: 1; /* marquee rectangle, object issue markers */
+  --z-canvas-marker: 2; /* section markers and crop frame, region edit buttons */
+  --z-canvas-annotation: 3; /* measurement badges and editors, distance and move inputs */
+  /* Control layer. */
+  --z-control-cue: 10; /* endpoint-detached cue */
+  --z-control-status: 13; /* editor action status bar, editor feedback */
+  --z-control-toolbar: 14; /* top toolbar with panel toggles, scene toolbar with snap group */
+  --z-control-ceiling-status: 15; /* ceiling display status */
+}
+/*
+ * The ribbon row: the top of the window in place of the app bar. The workspace tile, the ribbon
+ * panel and the settings tile are inset rounded panels 6 px apart on the muted ground (the mockup's
+ * look; `Ribbon` draws them and the gaps above and between); the side panels, the project's tab bar
+ * and rail, the workspace and the status bar start under it.
+ */
+.ribbon-row {
+  flex-shrink: 0;
+  padding-bottom: 6px;
+  background: var(--muted);
+}
+/* The muted tab names of a loading app's ribbon (`RibbonTabsSkeleton`). */
+.ribbon-row-skeleton {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-inline: 8px;
+}
+.app-identity {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+/* The app's mark (`BrandMark`): a VHS cassette sweep, the same in both themes. */
+.brand-mark {
+  display: block;
+  height: 25px;
+  width: 25px;
+  border-radius: 7px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.brand-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.app-name {
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+}
+/*
+ * The brand as the app switcher (PDF editor plan, "App switcher"): a menu trigger, 44px on touch,
+ *    one width for every app and project (P12), a long project name truncated.
+ */
+.app-switcher {
+  width: 184px;
+  height: 32px;
+  margin-left: -6px;
+  padding: 0 6px;
+  border-radius: 8px;
+  color: inherit;
+  cursor: pointer;
+}
+.app-switcher:hover,
+.app-switcher[data-state="open"] {
+  background: var(--accent);
+}
+.app-switcher:focus-visible {
+  outline: 1px solid var(--ring);
+  outline-offset: -1px;
+}
+.app-switcher .app-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app-switcher-chevron {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--muted-foreground);
+}
+@media (pointer: coarse) {
+  .app-switcher {
+    height: 44px;
+  }
+}
+html[data-pointer-kind="touch"] .app-switcher {
+  height: 44px;
+}
+h1 {
+  font-size: 13px;
+  font-weight: 650;
+  margin: 0;
+  letter-spacing: -0.2px;
+}
+h2 {
+  font-size: 13px;
+  font-weight: 650;
+  margin: 0 0 10px;
+}
+h3 {
+  font-size: 12px;
+  font-weight: 650;
+  margin: 16px 0 8px;
+}
+.save-status {
+  color: #7c8796;
+  font-size: 11px;
+  white-space: nowrap;
+}
+/*
+ * A narrow window (900 px): a document's status becomes a dot with the words as its tooltip and
+ *    for screen readers, and the Agent button its icon.
+ */
+@media (max-width: 900px) {
+  .save-status .save-status-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .save-status::before {
+    content: "";
+    display: block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22a06b;
+  }
+  .save-status.saving::before {
+    background: #7c8796;
+  }
+  .save-status.pending::before,
+  .save-status.failed::before,
+  .save-status.conflict::before,
+  .save-status.session::before {
+    background: #d97706;
+  }
+}
+.file-status {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.save-status.file-status.pending {
+  color: #a35e15;
+}
+/* The save status as the button of its location menu (Move to organization, the cloud's actions). */
+.save-status-button {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  padding: 2px 4px;
+  margin: -2px -4px;
+}
+.save-status-button:hover {
+  background: var(--accent);
+}
+.save-status-button:focus-visible {
+  outline: 1px solid var(--ring);
+  outline-offset: -1px;
+}
+.save-status.failed,
+.save-status.conflict {
+  color: #a35e15;
+}
+/*
+ * A cloud document's status: the one save status of the app bar with a cloud icon before its word;
+ *    amber like a pending file status.
+ */
+.save-status.cloud-status,
+.save-status.tab-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.cloud-status-icon {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.save-status.cloud-status.pending,
+.save-status.tab-status {
+  color: #a35e15;
+}
+@media (max-width: 900px) {
+  .cloud-status-icon {
+    display: none;
+  }
+}
+.editor-layout {
+  display: flex;
+  height: calc(var(--shell-height) - var(--editor-top, 40px));
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+/*
+ * R3a, R13 (the mockup's look): under the ribbon the side panels and the canvas column are inset
+ * rounded panels 6 px apart on the muted ground, as the ribbon's tiles above them. The ribbon row
+ * gives the gap above; the layout the gaps between and around. Phones keep their full-bleed
+ * layout (sheets for the panels).
+ */
+@media (min-width: 601px) {
+  .editor-layout {
+    /* The side panels' resize handles fill this gap (`DockPanel`). */
+    --editor-panel-gap: 6px;
+    gap: var(--editor-panel-gap);
+    padding: 0 6px 6px;
+    background: var(--muted);
+  }
+  .editor-layout .tools-panel,
+  .editor-layout .properties-panel,
+  .editor-layout > .scene-area {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg, 8px);
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  }
+  .editor-layout > .scene-area {
+    background: var(--background);
+  }
+  /*
+   * The workspace's outer tiles draw their border on the panel's own (no double rule); the
+   *      active tile's `--info` border shows over it. The PDF app wraps the layout in a `contents`
+   *      element.
+   */
+  .editor-layout > .scene-area .editor-workspace-region > .workspace-layout,
+  .editor-layout > .scene-area .editor-workspace-region > .contents > .workspace-layout {
+    width: calc(100% + 2px);
+    height: calc(100% + 1px);
+    margin: -1px -1px 0;
+  }
+  /*
+   * The tiles in the panel's top corners round with it, so their header and the active tile's
+   *      ring follow the panel's corner (the status bar is under the bottom ones).
+   */
+  .editor-layout > .scene-area .workspace-tile[data-edge-top][data-edge-left] {
+    border-top-left-radius: var(--radius-lg, 8px);
+  }
+  .editor-layout > .scene-area .workspace-tile[data-edge-top][data-edge-right] {
+    border-top-right-radius: var(--radius-lg, 8px);
+  }
+  /*
+   * A document bar over the workspace (the estimator's `TileToolbar`, `data-document-bar`) holds
+   *      the panel's top corners itself, its title first; the tiles under it are square on top, so
+   *      their header and the active tile's ring do not curve below the bar.
+   */
+  .editor-layout > .scene-area:has([data-document-bar]) .workspace-tile[data-edge-top] {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  /*
+   * The panel clips an outer tile's border (it lies on the panel's own), so the active tile draws
+   *      its `--info` ring inside on those sides; the sides between tiles and the bottom (above the
+   *      status bar) keep their border.
+   */
+  .editor-layout > .scene-area .workspace-tile[data-active]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    /* Over the tile's action bar and toolbars, which reach the tile's sides. */
+    z-index: calc(var(--z-control-toolbar) + 1);
+    border: 0 solid var(--info);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .editor-layout > .scene-area .workspace-tile[data-active][data-edge-top]::after {
+    border-top-width: 1px;
+  }
+  .editor-layout > .scene-area .workspace-tile[data-active][data-edge-left]::after {
+    border-left-width: 1px;
+  }
+  .editor-layout > .scene-area .workspace-tile[data-active][data-edge-right]::after {
+    border-right-width: 1px;
+  }
+  /*
+   * A split across apps (`shell-frame.tsx`): the two apps' layouts meet at the divider. Each tile
+   *      clips its app (a floating toolbar wider than the tile stays in it); the left one keeps its
+   *      right border inside it as the seam's one rule (the right one's left border is clipped), the
+   *      tiles at the seam do not round, and only the focused tile's app shows its active ring.
+   */
+  .editor-layout
+    > .scene-area
+    [data-shell-split-tile="left"]
+    .editor-workspace-region
+    > .workspace-layout,
+  .editor-layout
+    > .scene-area
+    [data-shell-split-tile="left"]
+    .editor-workspace-region
+    > .contents
+    > .workspace-layout {
+    width: calc(100% + 1px);
+    margin-right: 0;
+  }
+  .editor-layout > .scene-area [data-shell-split-tile] {
+    overflow: hidden;
+  }
+  .editor-layout
+    > .scene-area
+    [data-shell-split-tile="left"]
+    .workspace-tile[data-edge-top][data-edge-right] {
+    border-top-right-radius: 0;
+  }
+  .editor-layout
+    > .scene-area
+    [data-shell-split-tile="right"]
+    .workspace-tile[data-edge-top][data-edge-left] {
+    border-top-left-radius: 0;
+  }
+  .editor-layout
+    > .scene-area
+    [data-shell-split-tile="left"]
+    .workspace-tile[data-active][data-edge-right]::after {
+    border-right-width: 0;
+  }
+  .editor-layout
+    > .scene-area
+    [data-shell-split-tile]:not([data-focused])
+    .workspace-tile[data-active] {
+    border-color: var(--border);
+  }
+  .editor-layout
+    > .scene-area
+    [data-shell-split-tile]:not([data-focused])
+    .workspace-tile[data-active]::after {
+    content: none;
+  }
+}
+.tools-panel {
+  width: 260px;
+  flex-shrink: 0;
+}
+.properties-panel {
+  height: 100%;
+  background: var(--background);
+}
+.scene-area {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+.toolbar-group {
+  display: flex;
+  align-items: center;
+}
+.viewport {
+  min-height: 160px;
+  flex: 1;
+  position: relative;
+  background: var(--muted);
+}
+.viewport > .scene-canvas-container {
+  position: absolute !important;
+  inset: 0;
+}
+/*
+ * An open schedule's table covers the canvas. The canvas stays mounted and keeps its size (the PDF
+ *    export renders with it) and shows nothing through or over the table.
+ */
+.viewport:has(> .schedule-view) > .scene-canvas-container {
+  visibility: hidden;
+}
+.canvas-status {
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 12px;
+  border-top: 1px solid var(--border);
+  background: rgb(var(--primary-50));
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+/*
+ * The editing status bar (ui/status-bar.tsx): its items fill the bar's height and are ruled apart;
+ *    a button item fills its box on hover. Walk's footer keeps the padded text line above.
+ */
+.canvas-status.status-bar {
+  align-items: stretch;
+  padding: 0;
+}
+/*
+ * A window too narrow for the bar scrolls it sideways with the toolbar's chevrons (`ToolbarScroll`,
+ *    shell/ui/app-frame.tsx); while it fits, the content fills the bar and the groups keep its ends.
+ */
+.toolbar-scroll-content.status-bar-content {
+  align-self: stretch;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 100%;
+}
+.canvas-status.status-bar .toolbar-scroll-chevron[data-direction] {
+  background: rgb(var(--primary-50));
+  border-color: var(--border);
+}
+.canvas-status.status-bar .status-bar-middle {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+/* The centre: the "N selected" menu ruled on both sides, then the pointer hint. */
+.canvas-status.status-bar .status-bar-middle > .status-bar-item {
+  align-self: stretch;
+  border-left: 1px solid var(--border);
+}
+.status-bar-hint {
+  padding: 0 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.status-bar-group {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+.status-bar-item {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+  border-right: 1px solid var(--border);
+  color: inherit;
+  font-size: inherit;
+  white-space: nowrap;
+}
+.status-bar-group[data-side="end"] .status-bar-item {
+  border-right: 0;
+  border-left: 1px solid var(--border);
+}
+.status-bar-item svg {
+  width: 12px;
+  height: 12px;
+}
+button.status-bar-item:hover:not(:disabled),
+button.status-bar-item[data-state="open"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+button.status-bar-item:disabled {
+  opacity: 0.5;
+}
+.welcome-screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  /* `safe`: a card taller than the screen starts at its top and scrolls, not cut at both ends. */
+  place-items: safe center;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  container-type: size;
+  /* The grid's channels add onto this colour, inside this group. */
+  isolation: isolate;
+  background-color: #242e3a;
+}
+/* Above the grid (`WelcomeGrid`, in the same cell): the card, a loading spinner. */
+.welcome-screen > :not(.welcome-grid) {
+  position: relative;
+  grid-area: 1 / 1;
+}
+/*
+ * The backdrop grid (`WelcomeGrid`): it mirrors the isometric studio ground grid in
+ * scene/studio-ground.tsx (40px minor, 200px major) and zooms slowly toward the centre for ever.
+ * Three levels of lines (8, 40 and 200px at rest) grow by five times per cycle while the smallest
+ * fades in and the largest fades out, so the end of a cycle is its start. It is drawn three times,
+ * once per colour channel, added together (`plus-lighter`) to the same grey; the red copy is a
+ * little larger and the blue a little smaller, so the lines split into colour fringes that widen
+ * toward the edges, as through a lens. Scanlines and a vignette on top for the old screen.
+ */
+@property --welcome-zoom {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.welcome-grid {
+  --welcome-grid-minor: 0.25;
+  --welcome-grid-major: 0.45;
+  /* Behind the card, and staying there while a tall one scrolls. */
+  position: sticky;
+  top: 0;
+  grid-area: 1 / 1;
+  place-self: start stretch;
+  height: 100cqh;
+  overflow: hidden;
+  pointer-events: none;
+  animation: welcome-grid-zoom 40s linear infinite;
+}
+.welcome-grid > span {
+  --zoom-scale: pow(5, var(--welcome-zoom));
+  --a0: calc(var(--welcome-grid-minor) * var(--welcome-zoom));
+  --a1: calc(
+    var(--welcome-grid-minor) +
+    (var(--welcome-grid-major) - var(--welcome-grid-minor)) *
+    var(--welcome-zoom)
+  );
+  --a2: calc(var(--welcome-grid-major) * (1 - var(--welcome-zoom)));
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: plus-lighter;
+  background-image:
+    linear-gradient(rgb(var(--ink) / var(--a2)) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--ink) / var(--a2)) 1px, transparent 1px),
+    linear-gradient(rgb(var(--ink) / var(--a1)) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--ink) / var(--a1)) 1px, transparent 1px),
+    linear-gradient(rgb(var(--ink) / var(--a0)) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--ink) / var(--a0)) 1px, transparent 1px);
+  background-size:
+    calc(200px * var(--zoom-scale)) calc(200px * var(--zoom-scale)),
+    calc(200px * var(--zoom-scale)) calc(200px * var(--zoom-scale)),
+    calc(40px * var(--zoom-scale)) calc(40px * var(--zoom-scale)),
+    calc(40px * var(--zoom-scale)) calc(40px * var(--zoom-scale)),
+    calc(8px * var(--zoom-scale)) calc(8px * var(--zoom-scale)),
+    calc(8px * var(--zoom-scale)) calc(8px * var(--zoom-scale));
+  background-position: center;
+}
+.welcome-grid > span:nth-child(1) {
+  --ink: 82 0 0;
+  transform: scale(1.008);
+}
+.welcome-grid > span:nth-child(2) {
+  --ink: 0 84 0;
+}
+.welcome-grid > span:nth-child(3) {
+  --ink: 0 0 86;
+  transform: scale(0.992);
+}
+.welcome-grid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.35)),
+    repeating-linear-gradient(180deg, rgb(0 0 0 / 0.12) 0 1px, transparent 1px 3px);
+}
+@keyframes welcome-grid-zoom {
+  to {
+    --welcome-zoom: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-grid {
+    animation: none;
+  }
+}
+/*
+ * The start page (`WelcomeCard`): the ways to start, beside the recordings and what there is to
+ *    continue; under each other where the app's area is narrow.
+ */
+.welcome-page {
+  display: grid;
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  align-items: start;
+  gap: 32px 48px;
+  width: min(1280px, 100%);
+  padding: 28px 48px;
+}
+@container (max-width: 1000px) {
+  .welcome-page {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 560px;
+    padding: 24px 20px;
+  }
+}
+/* The page's own actions are the way on: no drawing tools over it. */
+.scene-area:has(.welcome-screen) .scene-toolbar {
+  display: none;
+}
+.welcome-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.welcome-recent {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: 230px;
+}
+.welcome-recent h3 {
+  margin: 0 0 8px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.welcome-recent ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.welcome-recent-empty {
+  margin: 0;
+  padding: 6px 8px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.welcome-recent-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.welcome-recent-row:hover,
+.welcome-recent-row:focus-visible {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.welcome-recent-row svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  opacity: 0.7;
+}
+/* A cloud document's icon with its badge (ui/document-icon.tsx): the box takes the icon's place. */
+.welcome-recent-row .document-icon {
+  flex: none;
+  margin-top: 2px;
+}
+.welcome-recent-row .document-icon > svg {
+  margin-top: 0;
+}
+.welcome-recent-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.welcome-recent-name,
+.welcome-recent-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.welcome-recent-name {
+  font-size: 13px;
+  font-weight: 500;
+}
+.welcome-recent-detail {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.welcome-recent-all {
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  cursor: pointer;
+}
+.welcome-recent-all:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+/* The home screen on `/` (shell/ui/home-screen.tsx): the area under the app bar. */
+.home-host {
+  position: relative;
+  height: calc(var(--shell-height) - var(--editor-top, 40px));
+  min-height: 0;
+  overflow: hidden;
+}
+/*
+ * The first visit (H16) on the web takes the whole window; the bar behind it is hidden, so nothing
+ *    of it takes the focus. On desktop the bar holds the window's buttons and stays.
+ */
+.home-host[data-home-whole] {
+  position: fixed;
+  inset: 0;
+  height: auto;
+  background: #242e3a;
+}
+body:has(.home-host[data-home-whole]) .ribbon-row,
+body:has(.home-host[data-home-over] [data-home-page]) .ribbon-row {
+  visibility: hidden;
+}
+/* Home on the web: the stage takes the whole window and the real bar lies over it as plain text. */
+.home-host[data-home-over] {
+  position: fixed;
+  inset: 0;
+  height: auto;
+}
+.home-scroll {
+  top: 0;
+}
+.home-host[data-home-over] .home-scroll {
+  /* The bar's height: home has no frame that measures it. */
+  top: calc(var(--safe-top) + 49px);
+}
+/* Not over an app's page (H23), whose own bar is there. */
+body:has(.home-host[data-home-over]):not(:has([data-home-page])) {
+  [data-shell-chrome] {
+    position: relative;
+    z-index: 1;
+  }
+  .ribbon-row {
+    border-color: transparent;
+    background: none;
+  }
+  .ribbon-panel {
+    visibility: hidden;
+  }
+  :is([data-workspace-tile], [data-settings-tile]) {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    color: #fff;
+  }
+  /* No tile, so no app's stripes along its edge. */
+  :is([data-workspace-tile], [data-settings-tile]) > [aria-hidden]:first-child {
+    display: none;
+  }
+  :is([data-workspace-tile], [data-settings-tile]):is(:hover, [data-state="open"]) {
+    background: rgb(255 255 255 / 0.12);
+  }
+  :is([data-workspace-tile], [data-settings-tile]):focus-visible {
+    border-color: #fff;
+  }
+}
+label {
+  display: block;
+  margin: 12px 0;
+  font-size: 12px;
+  font-weight: 500;
+}
+label input,
+label select {
+  margin-top: 5px;
+}
+select {
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  padding: 5px 9px;
+  background: white;
+  color: var(--foreground);
+  font-size: 12px;
+}
+label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+input[aria-invalid="true"] {
+  border-color: #bd3434;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 10px 0;
+}
+.row > label {
+  flex: 1;
+  min-width: 100px;
+}
+fieldset {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  margin: 14px 0;
+  min-width: 0;
+}
+legend {
+  color: #56657a;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 4px;
+}
+.inspector-fields > button {
+  margin: 4px 4px 4px 0;
+}
+.inspector-fields h3 {
+  margin-top: 4px;
+}
+section + section {
+  margin-top: 20px;
+}
+.muted {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 400;
+}
+.error {
+  color: #b23737;
+  font-size: 12px;
+}
+.notice {
+  position: relative;
+  padding: 10px 16px;
+  background: #fff5df;
+  color: #875c20;
+  font-size: 12px;
+}
+.notice:has(> .notice-close) {
+  padding-right: 44px;
+}
+.notice-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  color: inherit;
+}
+.notice .row {
+  margin: 5px 0 0;
+}
+.panel-empty {
+  padding: 28px 8px;
+  text-align: center;
+  color: var(--muted-foreground);
+}
+.panel-empty h3 {
+  color: #3e4f65;
+}
+.tree-section h3 {
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #7a8696;
+  font-size: 10px;
+}
+.tree-section {
+  margin: 16px 0;
+}
+.issue {
+  margin: 6px 0;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+.issue.collision,
+.issue.height {
+  border-color: #eed6b8;
+  background: #fffaf3;
+}
+.issue button {
+  font-size: 11px;
+  line-height: 1.6;
+}
+.template-diagram {
+  display: block;
+  width: 100%;
+  max-height: 230px;
+  margin: 16px 0;
+}
+details {
+  margin: 12px 0;
+}
+summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: #5b6c82;
+}
+.caption {
+  margin: 0;
+  padding: 18px;
+  color: var(--muted-foreground);
+}
+.editor-feedback {
+  position: absolute;
+  z-index: var(--z-control-status);
+  top: calc(12px + var(--editor-action-bar-height, 0px));
+  right: 12px;
+  width: fit-content;
+  max-width: min(560px, calc(100% - 24px));
+  min-height: 30px;
+  box-sizing: border-box;
+  max-height: 120px;
+  overflow-y: auto;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 3px 7px;
+  font-size: 11px;
+  line-height: 16px;
+  border: 1px solid #e6c8b4;
+  border-radius: 8px;
+  color: #9b4e28;
+  background: #fff8f2f2;
+  box-shadow: 0 3px 10px #26334610;
+}
+/*
+ * The view cube: fixed in the top-right corner, two action-bar rows (70 px) and a margin below the
+ *    canvas top whether or not a bar shows, so a bar that wraps to two rows never reaches it. The
+ *    tool feedback stays in the top band, right-aligned to the cube's left edge.
+ */
+.viewport {
+  --view-cube-top: 82px;
+}
+/*
+ * A view mode frame's label sits in the top-right corner under the action bar: the cube moves down
+ *    by the label's 20 px so the label never covers it.
+ */
+.viewport:has(> .view-mode-frame) {
+  --view-cube-top: 102px;
+}
+.viewport:has(> .view-cube) {
+  --view-cube-width: 80px;
+}
+.viewport:has(> .view-cube[data-kind="cube"]) {
+  --view-cube-width: 132px;
+}
+.viewport:has(> .view-cube[data-kind="cube"][data-size="small"]) {
+  --view-cube-width: 96px;
+}
+/*
+ * A plan's map: the cube's width, the face 116 px (84 px with a thinner ring under the cube's
+ *    small-viewport rule).
+ */
+.viewport:has(> .view-cube[data-kind="map"]) {
+  --view-cube-width: 132px;
+  --plan-map-side: 116px;
+  --plan-map-ring: 13px;
+}
+.viewport:has(> .view-cube[data-kind="map"][data-size="small"]) {
+  --view-cube-width: 96px;
+  --plan-map-side: 84px;
+  --plan-map-ring: 10px;
+}
+.viewport:has(> .view-cube) > .editor-feedback {
+  right: calc(20px + var(--view-cube-width));
+  max-width: min(560px, calc(100% - 32px - var(--view-cube-width)));
+}
+/*
+ * The whole corner is one stable hover zone (no gaps between the stage and the strip), so nothing
+ *    that shows on hover can end the hover. No ancestor of a glass control has an opacity, a filter
+ *    or a transition: an element with an opacity below 1 is a backdrop root, and a control's blur
+ *    would sample only that element and jump when the opacity reached 1. Idle tiles fade each part
+ *    on its own (the leaves), never the corner.
+ */
+.view-cube {
+  position: absolute;
+  z-index: var(--z-control-status);
+  top: var(--view-cube-top);
+  right: 12px;
+  width: var(--view-cube-width);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  --view-cube-idle: 0.4;
+}
+.view-cube[data-active],
+.view-cube:hover,
+.view-cube:focus-within {
+  --view-cube-idle: 1;
+}
+.view-cube-stage {
+  position: relative;
+  width: 100%;
+  height: calc(var(--view-cube-side) * 1.75 + 24px);
+}
+/*
+ * The controls around the cube read over dark and light model areas alike: the Agent panel's
+ *    glass (`src/ui/styles/glass.css`, the corner's `glass-tokens` class). Hover changes the
+ *    background only; the blur never changes.
+ */
+.view-cube-stage button[data-slot^="button"],
+.view-cube-chip,
+.view-cube-zoom {
+  border: 1px solid var(--glass-chip-ring);
+  color: var(--glass-ink);
+  background: var(--glass-surface-raised);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow:
+    0 0 2px 0 var(--glass-shadow-tint),
+    0 2px 8px -2px var(--glass-shadow-tint-strong),
+    0 0 0 0.5px var(--glass-shadow-tint-light);
+  opacity: var(--view-cube-idle);
+}
+.view-cube-zoom button[data-slot^="button"] {
+  color: var(--glass-ink);
+}
+.view-cube-zoom button[aria-pressed="true"] {
+  color: var(--info);
+  background: var(--glass-surface-loud);
+}
+.view-cube-stage button[data-slot^="button"]:hover:not(:disabled),
+.view-cube-chip:hover:not(:disabled) {
+  background: var(--glass-surface-loud);
+}
+.view-cube-stage button[data-slot^="button"]:disabled {
+  opacity: calc(var(--view-cube-idle) * 0.5);
+}
+.view-cube-top-buttons,
+.view-cube-top-right {
+  position: absolute;
+  top: 0;
+  display: flex;
+  gap: 2px;
+}
+.view-cube-top-buttons {
+  left: 0;
+}
+.view-cube-top-right {
+  right: 0;
+  pointer-events: none;
+}
+.view-cube-top-right button {
+  pointer-events: auto;
+}
+.view-cube-roll {
+  display: flex;
+  gap: 2px;
+}
+.view-cube-turn {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  display: flex;
+  justify-content: space-between;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.view-cube-turn button {
+  pointer-events: auto;
+}
+/*
+ * The buttons around the cube (Home, Previous view, the turn and roll arrows, the lock button and
+ *    the caret) show while the pointer is in the corner or a key is in it, the caret also while its
+ *    menu is open, and the lock button also while locked or while its menu is open: opacity on the
+ *    buttons themselves, always mounted and hit-testable, so the hover zone never changes. They fade
+ *    and grow in, and fade and shrink out.
+ */
+.view-cube .view-cube-top-buttons button[data-slot^="button"],
+.view-cube .view-cube-turn button[data-slot^="button"],
+.view-cube .view-cube-roll button[data-slot^="button"],
+.view-cube .view-cube-lock[data-slot^="button"],
+.view-cube .view-cube-caret[data-slot^="button"] {
+  opacity: 0;
+  scale: 0.8;
+  transition:
+    opacity 0.16s ease-out,
+    scale 0.16s ease-out;
+}
+.view-cube:is(:hover, :focus-within) .view-cube-top-buttons button[data-slot^="button"],
+.view-cube:is(:hover, :focus-within) .view-cube-turn button[data-slot^="button"],
+.view-cube:is(:hover, :focus-within) .view-cube-roll button[data-slot^="button"],
+.view-cube:is(:hover, :focus-within) .view-cube-lock[data-slot^="button"],
+.view-cube:is(:hover, :focus-within) .view-cube-caret[data-slot^="button"],
+.view-cube .view-cube-lock[data-slot^="button"][data-state="open"],
+.view-cube .view-cube-lock[data-slot^="button"][data-locked],
+.view-cube .view-cube-caret[data-slot^="button"][data-state="open"] {
+  opacity: 1;
+  scale: 1;
+}
+.view-cube .view-cube-lock[data-slot^="button"][data-locked] {
+  color: var(--info);
+  background: color-mix(in oklch, var(--info) 16%, transparent);
+  box-shadow:
+    0 0 2px 0 var(--glass-shadow-tint),
+    0 2px 8px -2px var(--glass-shadow-tint-strong),
+    0 0 0 1px color-mix(in oklch, var(--info) 38%, transparent);
+}
+.view-cube .view-cube-lock[data-slot^="button"][data-locked]:hover:not(:disabled) {
+  background: color-mix(in oklch, var(--info) 24%, transparent);
+}
+/* Shown, a disabled one (Home on a standard isometric, Previous with no step back) stays dimmed. */
+.view-cube:is(:hover, :focus-within) .view-cube-stage button[data-slot^="button"]:disabled {
+  opacity: 0.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .view-cube .view-cube-top-buttons button[data-slot^="button"],
+  .view-cube .view-cube-turn button[data-slot^="button"],
+  .view-cube .view-cube-roll button[data-slot^="button"],
+  .view-cube .view-cube-lock[data-slot^="button"],
+  .view-cube .view-cube-caret[data-slot^="button"] {
+    scale: 1;
+    transition: opacity 0.1s linear;
+  }
+}
+/* Roll only square on a face (and unlocked): hidden (not unmounted) elsewhere. */
+.view-cube-roll:not([data-shown]),
+.view-cube-roll:not([data-shown]) button {
+  visibility: hidden;
+  pointer-events: none;
+}
+.view-cube-caret {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+/*
+ * The cube: the box fills the stage (a drag anywhere on it orbits) and draws the outer shadow;
+ *    the scene turns about its centre (orthographic).
+ */
+.view-cube-box {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+  opacity: var(--view-cube-idle);
+  filter: drop-shadow(0 1px 1.5px var(--glass-shadow-tint-strong))
+    drop-shadow(0 4px 8px var(--glass-shadow-tint));
+}
+.view-cube-box:active {
+  cursor: grabbing;
+}
+.view-cube-box[data-locked],
+.view-cube-box[data-locked]:active,
+.view-cube-box[data-locked] .view-cube-cell {
+  cursor: default;
+}
+/* A soft contact shadow under the cube, on the "ground": it stays below whatever the angle. */
+.view-cube-ground {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + var(--view-cube-side) * 0.62);
+  width: calc(var(--view-cube-side) * 1.3);
+  height: calc(var(--view-cube-side) * 0.32);
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    var(--glass-shadow-tint-strong),
+    var(--glass-shadow-tint) 55%,
+    transparent
+  );
+  opacity: var(--view-cube-idle);
+  pointer-events: none;
+}
+.view-cube-scene {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+/*
+ * Faces: opaque paper of the glass, shaded as lit from above (top lightest, the sides a little
+ *    darker, the bottom darkest); thin faint edges; the edge and corner cells a slightly darker band,
+ *    a bevel that makes the cube read as solid.
+ */
+.view-cube-face {
+  --view-cube-paper: oklch(var(--glass-paper-l) var(--glass-tint-c) var(--glass-tint-h));
+  --view-cube-shade: oklch(20% 0.02 var(--glass-tint-h));
+  --view-cube-ink: oklch(var(--glass-ink-l) var(--glass-tint-c) var(--glass-tint-h));
+  position: absolute;
+  left: calc(var(--view-cube-side) / -2);
+  top: calc(var(--view-cube-side) / -2);
+  width: var(--view-cube-side);
+  height: var(--view-cube-side);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 17% 1fr 17%;
+  grid-template-rows: 17% 1fr 17%;
+  border: 0.5px solid color-mix(in oklch, var(--view-cube-ink) 22%, transparent);
+  background: color-mix(in oklch, var(--view-cube-paper), var(--view-cube-shade) var(--face-shade));
+  backface-visibility: hidden;
+  --face-shade: 0%;
+}
+:is(.dark, [data-kb-mode="dark"]) .view-cube-face {
+  --view-cube-paper: oklch(46% var(--glass-tint-c) var(--glass-tint-h));
+  --view-cube-shade: oklch(10% 0.01 var(--glass-tint-h));
+}
+.view-cube-face[data-face="front"],
+.view-cube-face[data-face="right"] {
+  --face-shade: 9%;
+}
+.view-cube-face[data-face="back"],
+.view-cube-face[data-face="left"] {
+  --face-shade: 15%;
+}
+.view-cube-face[data-face="bottom"] {
+  --face-shade: 26%;
+}
+.view-cube-cell {
+  all: unset;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  cursor: pointer;
+}
+.view-cube-cell[data-kind="edge"] {
+  background: color-mix(in oklch, var(--view-cube-shade) 7%, transparent);
+}
+.view-cube-cell[data-kind="corner"] {
+  background: color-mix(in oklch, var(--view-cube-shade) 12%, transparent);
+}
+/* The face, edge or corner the camera looks from: a gentle accent tint. */
+.view-cube-cell[data-current] {
+  background: color-mix(in oklch, var(--info) 14%, transparent);
+}
+/* Under the pointer: the accent, clear but restrained. */
+.view-cube-cell[data-hovered] {
+  background: color-mix(in oklch, var(--info) 38%, transparent);
+}
+.view-cube-cell:focus-visible {
+  outline: 1.5px solid var(--info);
+  outline-offset: -1.5px;
+}
+.view-cube-label {
+  font-size: max(7px, calc(var(--view-cube-side) * 0.165));
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-align: center;
+  color: color-mix(in oklch, var(--view-cube-ink) 72%, transparent);
+  white-space: nowrap;
+  pointer-events: none;
+  -webkit-font-smoothing: antialiased;
+}
+.view-cube-cell[data-current] > .view-cube-label,
+.view-cube-cell[data-hovered] > .view-cube-label {
+  color: color-mix(in oklch, var(--info) 80%, var(--view-cube-ink));
+}
+/* The triad: world X, Y and Z from one point at the stage's lower left, turned with the cube. */
+.view-cube-triad {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  width: 0;
+  height: 0;
+  opacity: var(--view-cube-idle);
+  pointer-events: none;
+}
+.view-cube-triad-scene {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.view-cube-axis {
+  position: absolute;
+  left: 0;
+  top: -0.75px;
+  width: 13px;
+  height: 1.5px;
+  border-radius: 1px;
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+.view-cube-axis[data-axis="x"] {
+  background: oklch(62% 0.19 28);
+}
+.view-cube-axis[data-axis="y"] {
+  background: oklch(64% 0.16 145);
+}
+.view-cube-axis[data-axis="z"] {
+  background: oklch(60% 0.17 260);
+}
+.view-cube-chip {
+  min-width: 64px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.view-cube-zoom {
+  display: flex;
+  border-radius: 8px;
+}
+/*
+ * The plan view map (look approved December 8, 2026 from
+ *    `src/mockups/plan-minimap/plan-minimap.css`): the cube's top face, flat and larger, in a
+ *    plan's corner. It reads the cube's own tokens (the corner's `glass-tokens`, the face's paper,
+ *    shade and ink, the accent `--info`) so the map and the cube are one family.
+ */
+.plan-map-stage {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+.plan-map-anchor {
+  position: relative;
+}
+/*
+ * The face: the cube's top face (lightest), a 3 × 3 grid of the ring's edges and corners around
+ *    the map field; the cube's drop shadow. Idle tiles fade it as the cube (PVM12).
+ */
+.plan-map {
+  --view-cube-paper: oklch(var(--glass-paper-l) var(--glass-tint-c) var(--glass-tint-h));
+  --view-cube-shade: oklch(20% 0.02 var(--glass-tint-h));
+  --view-cube-ink: oklch(var(--glass-ink-l) var(--glass-tint-c) var(--glass-tint-h));
+  position: relative;
+  width: var(--plan-map-side);
+  height: var(--plan-map-side);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: var(--plan-map-ring) 1fr var(--plan-map-ring);
+  grid-template-rows: var(--plan-map-ring) 1fr var(--plan-map-ring);
+  border: 0.5px solid color-mix(in oklch, var(--view-cube-ink) 22%, transparent);
+  background: var(--view-cube-paper);
+  opacity: var(--view-cube-idle);
+  filter: drop-shadow(0 1px 1.5px var(--glass-shadow-tint-strong))
+    drop-shadow(0 4px 8px var(--glass-shadow-tint));
+}
+:is(.dark, [data-kb-mode="dark"]) .plan-map {
+  --view-cube-paper: oklch(46% var(--glass-tint-c) var(--glass-tint-h));
+  --view-cube-shade: oklch(10% 0.01 var(--glass-tint-h));
+}
+/* A ceiling plan: the cube's bottom face, a shade darker, not mirrored (PVM10). */
+.plan-map[data-ceiling] {
+  background: color-mix(in oklch, var(--view-cube-paper), var(--view-cube-shade) 14%);
+}
+.plan-map-cell {
+  all: unset;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  cursor: pointer;
+}
+.plan-map-cell:disabled {
+  cursor: default;
+}
+.plan-map-cell[data-kind="edge"] {
+  background: color-mix(in oklch, var(--view-cube-shade) 7%, transparent);
+}
+.plan-map-cell[data-kind="corner"] {
+  background: color-mix(in oklch, var(--view-cube-shade) 12%, transparent);
+}
+/* Under the pointer: the cube's hover blue (PVM8). */
+.plan-map-cell:hover:not(:disabled) {
+  background: color-mix(in oklch, var(--info) 38%, transparent);
+}
+.plan-map-cell:focus-visible {
+  outline: 1.5px solid var(--info);
+  outline-offset: -1.5px;
+}
+.plan-map-label {
+  font-size: calc(var(--plan-map-ring) * 0.55);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  color: color-mix(in oklch, var(--view-cube-ink) 62%, transparent);
+  white-space: nowrap;
+  pointer-events: none;
+  -webkit-font-smoothing: antialiased;
+}
+.plan-map-cell[data-side="left"] .plan-map-label {
+  rotate: -90deg;
+}
+.plan-map-cell[data-side="right"] .plan-map-label {
+  rotate: 90deg;
+}
+.plan-map-cell:hover:not(:disabled) > .plan-map-label {
+  color: color-mix(in oklch, var(--info) 80%, var(--view-cube-ink));
+}
+/* A corner's glyph under the pointer: the small cube of the view it opens. */
+.plan-map-corner-glyph {
+  display: none;
+  width: 70%;
+  height: 70%;
+  color: color-mix(in oklch, var(--info) 85%, var(--view-cube-ink));
+  pointer-events: none;
+}
+.plan-map-cell:is(:hover, :focus-visible):not(:disabled) > .plan-map-corner-glyph {
+  display: block;
+}
+/* The field: the level's abstract picture and the window box, clipped to the face. */
+.plan-map-field {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  cursor: pointer;
+}
+.plan-map-field > svg:not(.plan-map-offmap) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.plan-map-wall {
+  fill: color-mix(in oklch, var(--view-cube-ink) 34%, transparent);
+}
+.plan-map-inside {
+  fill: color-mix(in oklch, var(--view-cube-ink) 9%, transparent);
+}
+/* The window box: the cube's accent, moved by a CSS transform per camera step (PVM15). */
+.plan-map-view {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  border: 1.5px solid color-mix(in oklch, var(--info) 88%, var(--view-cube-ink));
+  border-radius: 2px;
+  background: color-mix(in oklch, var(--info) 16%, transparent);
+  will-change: transform;
+}
+.plan-map-view {
+  cursor: grab;
+}
+.plan-map-view[data-dragging] {
+  border-width: 2px;
+  background: color-mix(in oklch, var(--info) 34%, transparent);
+}
+.plan-map-view[data-dragging] {
+  cursor: grabbing;
+}
+/* The view covers the whole map (PVM4): an accent outline just inside the field, no fill. */
+.plan-map-field[data-box="cover"] .plan-map-view {
+  inset: 1.5px;
+  border-radius: 3px;
+  background: none;
+  transform: none;
+}
+/* The view is wholly off the map (PVM6): a chevron on the field's edge toward it. */
+.plan-map-offmap {
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  fill: color-mix(in oklch, var(--info) 88%, var(--view-cube-ink));
+  pointer-events: none;
+}
+.plan-map-field:not([data-box="box"], [data-box="cover"]) .plan-map-view,
+.plan-map-field:not([data-box="off"]) .plan-map-offmap {
+  display: none;
+}
+/*
+ * Level up and down: beside the map like the cube's turn arrows, shown while the pointer is in the
+ *    corner (PVM11).
+ */
+.plan-map-levels {
+  position: absolute;
+  right: calc(100% + 4px);
+  top: 50%;
+  translate: 0 -50%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.view-cube .plan-map-levels button[data-slot^="button"] {
+  border: 1px solid var(--glass-chip-ring);
+  color: var(--glass-ink);
+  background: var(--glass-surface-raised);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow:
+    0 0 2px 0 var(--glass-shadow-tint),
+    0 2px 8px -2px var(--glass-shadow-tint-strong);
+  opacity: 0;
+  scale: 0.8;
+  transition:
+    opacity 0.16s ease-out,
+    scale 0.16s ease-out;
+}
+.view-cube .plan-map-levels button[data-slot^="button"]:hover:not(:disabled) {
+  background: var(--glass-surface-loud);
+}
+.view-cube:is(:hover, :focus-within) .plan-map-levels button[data-slot^="button"] {
+  opacity: 1;
+  scale: 1;
+}
+.view-cube:is(:hover, :focus-within) .plan-map-levels button[data-slot^="button"]:disabled {
+  opacity: 0.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .view-cube .plan-map-levels button[data-slot^="button"] {
+    scale: 1;
+    transition: opacity 0.1s linear;
+  }
+}
+/* The cue's inline style positions it; its layer is set here. */
+.endpoint-detached-cue {
+  z-index: var(--z-control-cue);
+}
+.editor-feedback > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.editor-feedback > button {
+  flex: none;
+}
+.editor-feedback > button.editor-feedback-action,
+.scene-toolbar .snap-toggle[aria-pressed="false"] {
+  border: 1px solid var(--severity-error-bg);
+  background: var(--severity-error-bg);
+  color: var(--severity-error-fg);
+}
+.editor-feedback > button.editor-feedback-action:hover:not(:disabled),
+.editor-feedback > button.editor-feedback-action:active:not(:disabled),
+.scene-toolbar .snap-toggle[aria-pressed="false"]:hover:not(:disabled),
+.scene-toolbar .snap-toggle[aria-pressed="false"]:active:not(:disabled) {
+  background: color-mix(in srgb, var(--severity-error-bg) 82%, var(--severity-error-fg));
+  border-color: color-mix(in srgb, var(--severity-error-bg) 82%, var(--severity-error-fg));
+  color: var(--severity-error-fg);
+}
+.editor-feedback.wall-flip-offer > button.editor-feedback-action {
+  border-color: var(--severity-warning-bg);
+  background: var(--severity-warning-bg);
+  color: var(--severity-warning-fg);
+}
+.editor-feedback.wall-flip-offer > button.editor-feedback-action:hover:not(:disabled),
+.editor-feedback.wall-flip-offer > button.editor-feedback-action:active:not(:disabled) {
+  background: color-mix(in srgb, var(--severity-warning-bg) 82%, var(--severity-warning-fg));
+  border-color: color-mix(in srgb, var(--severity-warning-bg) 82%, var(--severity-warning-fg));
+  color: var(--severity-warning-fg);
+}
+.editor-feedback[data-severity="info"] {
+  border-color: var(--severity-info-border);
+  color: var(--severity-info-fg);
+  background: var(--severity-info-bg);
+}
+.editor-feedback[data-severity="info"] > button.editor-feedback-action {
+  border-color: var(--severity-info-bg);
+  background: var(--severity-info-bg);
+  color: var(--severity-info-fg);
+}
+.editor-feedback[data-severity="info"] > button.editor-feedback-action:hover:not(:disabled),
+.editor-feedback[data-severity="info"] > button.editor-feedback-action:active:not(:disabled) {
+  background: color-mix(in srgb, var(--severity-info-bg) 82%, var(--severity-info-fg));
+  border-color: color-mix(in srgb, var(--severity-info-bg) 82%, var(--severity-info-fg));
+  color: var(--severity-info-fg);
+}
+@media (max-width: 1100px) {
+  .app-identity .app-name {
+    display: none;
+  }
+  .app-switcher {
+    width: auto;
+  }
+  .app-switcher-chevron {
+    margin-left: -4px;
+  }
+  .tools-panel {
+    width: 230px !important;
+  }
+  /* A tablet this narrow shows one side panel at a time, its rows a finger high. */
+  html[data-device="tablet"] .tools-panel {
+    width: 300px !important;
+  }
+  .canvas-status > span:nth-child(2) {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  /* The app switcher stays, as its mark only; the static brand goes. */
+  .app-identity:not(.app-switcher) {
+    display: none;
+  }
+  .properties-panel {
+    width: 100%;
+    border: 0;
+  }
+}
+
+[data-slot="dialog-content"] .gap-3 > label {
+  margin: 0;
+}
+[data-slot="dialog-content"] label {
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+
+/* Workflow-style controls float over the canvas without consuming camera space. */
+.scene-toolbar {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  z-index: var(--z-control-toolbar);
+  left: 12px;
+  right: 12px;
+  bottom: 42px;
+  min-height: 0;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  padding: 0;
+  gap: 7px;
+  border: 0;
+  background: transparent;
+  flex-wrap: wrap;
+  pointer-events: none;
+}
+/* The takeoff tile has no status bar under its canvas. */
+.takeoff-3d-viewer .scene-toolbar {
+  bottom: 10px;
+}
+.scene-toolbar .toolbar-group {
+  pointer-events: auto;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: rgb(var(--primary-150));
+  box-shadow: 0 2px 8px #2633460b;
+}
+.scene-toolbar button {
+  padding-inline: 5px;
+  min-width: 24px;
+  height: 24px;
+}
+/*
+ * The Command button (`/`, the command line at the cursor): apart from the rest in the command
+ *    line's colours (`--command-line-*`, ui/theme.css), as the right-click menu's Command row.
+ */
+.scene-toolbar .command-line-group {
+  border-color: var(--command-line-border);
+  background: var(--command-line-bg);
+}
+.scene-toolbar .command-line-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-inline: 6px;
+  border-radius: 6px;
+  color: var(--command-line-ink);
+  font-size: 12px;
+  font-weight: 500;
+}
+.scene-toolbar .command-line-button:hover {
+  background: var(--command-line-hover);
+}
+.scene-toolbar .command-line-button svg {
+  width: 14px;
+  height: 14px;
+  color: var(--command-line-icon);
+}
+.scene-toolbar .command-line-button kbd {
+  padding-inline: 4px;
+  border: 1px solid var(--command-line-border);
+  border-radius: 4px;
+  background: var(--command-line-key);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  line-height: 16px;
+}
+.scene-toolbar button[aria-pressed="true"] {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+/*
+ * The PDF bar's Undo and Redo: the ribbon's tab row holds them, except under 600 px (ribbon.css) and
+ *    in a tile window, which has no ribbon.
+ */
+@media (min-width: 601px) {
+  .scene-toolbar .pdf-scene-history {
+    display: none;
+  }
+  .tile-window-root .scene-toolbar .pdf-scene-history {
+    display: flex;
+  }
+}
+/*
+ * Selection options: pressed in the info colours while Select Multiple is on (as its own button
+ *    before SO21); a filled dot at the top right while a pick group is off, a hollow one while
+ *    another switch is off its default, side by side when both show.
+ */
+.scene-toolbar button[data-selection-options] {
+  position: relative;
+}
+.scene-toolbar button[data-selection-options][aria-pressed="true"],
+.scene-toolbar button[data-toolbar-item="takeoff-3d"][aria-pressed="true"],
+.scene-toolbar button[data-toolbar-item="pan"][aria-pressed="true"],
+.scene-toolbar button[data-toolbar-item="orbit"][aria-pressed="true"] {
+  background: var(--severity-info-bg);
+  color: var(--severity-info-fg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--severity-info-fg) 35%, transparent);
+}
+.scene-toolbar button[data-selection-options][aria-pressed="true"]:hover:not(:disabled),
+.scene-toolbar button[data-selection-options][aria-pressed="true"]:active:not(:disabled),
+.scene-toolbar button[data-toolbar-item="takeoff-3d"][aria-pressed="true"]:hover:not(:disabled),
+.scene-toolbar button[data-toolbar-item="takeoff-3d"][aria-pressed="true"]:active:not(:disabled),
+.scene-toolbar button[data-toolbar-item="pan"][aria-pressed="true"]:hover:not(:disabled),
+.scene-toolbar button[data-toolbar-item="pan"][aria-pressed="true"]:active:not(:disabled),
+.scene-toolbar button[data-toolbar-item="orbit"][aria-pressed="true"]:hover:not(:disabled),
+.scene-toolbar button[data-toolbar-item="orbit"][aria-pressed="true"]:active:not(:disabled) {
+  background: color-mix(in srgb, var(--severity-info-bg) 82%, var(--severity-info-fg));
+  color: var(--severity-info-fg);
+}
+.scene-toolbar .selection-options-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+.scene-toolbar .selection-options-dot[data-dot="filled"] {
+  background: var(--severity-info-fg);
+}
+.scene-toolbar .selection-options-dot[data-dot="hollow"] {
+  border: 1.5px solid var(--severity-info-fg);
+}
+.scene-toolbar .selection-options-dot[data-dot="filled"] + [data-dot="hollow"] {
+  right: 9px;
+}
+/*
+ * The action bar: full editor width directly under the top toolbar, in a very light amber so it
+ *    reads apart from the toolbar (`--action-bar-bg`, ui/theme.css), as an overlay on the canvas
+ *    (never resizes the viewport). Row 1, the context row (37 px): breadcrumb, name and
+ *    shortcut, the scrolling step prompt, then the end actions. Row 2, the options row (33 px, only
+ *    when it has items): tool switchers, then the running tool's inputs. Overlays near the viewport
+ *    top move down by its height.
+ */
+.scene-area:has(> .editor-action-status) {
+  --editor-action-bar-height: 37px;
+}
+.scene-area:has(> .editor-action-status[data-rows="2"]) {
+  --editor-action-bar-height: 70px;
+}
+.editor-action-status {
+  position: absolute;
+  z-index: var(--z-control-status);
+  left: 0;
+  right: 0;
+  top: var(--editor-viewport-top, 44px);
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--action-bar-border);
+  background: var(--action-bar-bg);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  container-type: inline-size;
+}
+/*
+ * The estimate selection bar: the same bar over the grid's scroll area, in the grid's overlay slot
+ *    (`DataGridProps.overlayBar`), always two rows at 70 px, with a soft shadow under it since rows
+ *    scroll beneath. Adding lines (ESS3) and Showing only matches (SR4) are segments at the end of
+ *    row 1.
+ */
+.editor-action-status.estimate-selection-bar {
+  position: relative;
+  top: auto;
+  z-index: auto;
+  height: 70px;
+  box-shadow:
+    0 2px 6px -1px #0000001f,
+    0 1px 2px #00000014;
+}
+.dark .editor-action-status.estimate-selection-bar {
+  box-shadow: 0 3px 8px -1px #00000080;
+}
+/* Row 1 36 px and row 2 33 px inside the 70 px with the bottom border, as every two-row bar. */
+.estimate-selection-bar .editor-action-status-context,
+.estimate-selection-bar .editor-action-status-options-row {
+  flex: none;
+}
+.estimate-selection-bar .editor-action-status-title-text {
+  min-width: 48px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.estimate-selection-bar .editor-action-status-title svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.estimate-selection-bar-code {
+  flex: none;
+  color: var(--muted-foreground);
+  font:
+    500 11.5px ui-monospace,
+    Menlo,
+    monospace;
+}
+.estimate-selection-bar-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.estimate-selection-bar-crumb svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.estimate-selection-bar-segment {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 8px;
+  border-left: 1px solid var(--action-bar-border);
+}
+.estimate-selection-bar-segment-label {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+.estimate-selection-bar-segment-label svg {
+  width: 12px;
+  height: 12px;
+  color: var(--action-bar-accent);
+}
+.estimate-selection-bar-where {
+  min-width: 24px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted-foreground);
+}
+.estimate-selection-bar-where-short {
+  display: none;
+}
+.estimate-selection-bar-readonly-note {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid rgb(var(--action-bar-field-border));
+  background: rgb(var(--action-bar-field));
+  color: var(--muted-foreground);
+}
+.estimate-selection-bar-readonly-note svg {
+  width: 12px;
+  height: 12px;
+}
+.estimate-selection-bar-hint {
+  color: var(--muted-foreground);
+}
+.estimate-selection-bar-readonly .estimate-selection-bar-value {
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+.estimate-selection-bar-readonly[aria-disabled="true"],
+.estimate-selection-bar .action-bar-field:has(:disabled) {
+  opacity: 0.5;
+}
+.estimate-selection-bar-note {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.estimate-selection-bar-takeoff {
+  width: 12px;
+  height: 12px;
+  margin-inline-end: 2px;
+  display: inline;
+  vertical-align: -2px;
+  color: var(--action-bar-accent);
+}
+/*
+ * An assembly session in the bar: the same 70 px bar. Row 1: the name and chord, the assembly's
+ *    name, the step breadcrumb (answered steps are links back), the prompt or the error, the diff
+ *    counts. Row 2: the page's fields; a missing required one is marked (RA8).
+ */
+.assembly-run-bar .editor-action-status-title {
+  min-width: 0;
+}
+.assembly-run-bar-assembly {
+  min-width: 32px;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+.assembly-run-bar-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-weight: 400;
+}
+.assembly-run-bar-step {
+  padding: 1px 6px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+.assembly-run-bar-step[data-step-state="current"] {
+  color: var(--foreground);
+  font-weight: 600;
+  background: rgb(var(--action-bar-field));
+  border: 1px solid rgb(var(--action-bar-field-border));
+}
+button.assembly-run-bar-step:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+.assembly-run-bar-step-separator {
+  color: var(--muted-foreground);
+}
+.assembly-run-bar-counts {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 8px;
+  border-left: 1px solid var(--action-bar-border);
+  font-variant-numeric: tabular-nums;
+}
+.assembly-run-bar-required {
+  margin-inline-start: 1px;
+  color: var(--destructive);
+}
+.assembly-run-bar .action-bar-field[data-invalid] > .builder-field-input {
+  border-color: var(--destructive);
+}
+/*
+ * A tight bar: the place shortens to its codes (its whole text stays in the tooltip), then, with
+ *    the commands' text (the shared rule at 900 px), "New lines →" and the assembly's name become
+ *    their icons; last, the title ellipsizes. The bar never changes height.
+ */
+@container (max-width: 1180px) {
+  .estimate-selection-bar-where-long {
+    display: none;
+  }
+  .estimate-selection-bar-where-short {
+    display: inline;
+  }
+}
+@container (max-width: 900px) {
+  .estimate-selection-bar .estimate-selection-bar-segment-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.editor-action-status-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 8px;
+}
+.editor-action-status-context {
+  height: 36px;
+}
+/*
+ * Row 2 scrolls sideways before anything leaves it, with the top toolbar's chevrons
+ *    (`ToolbarScroll`) over its ends rather than a scrollbar. The padding moves onto the content so
+ *    the chevrons sit at the bar's edges. An inline field error (duplicate X/Y) hangs below the bar,
+ *    so the row stops clipping while one is shown.
+ */
+.editor-action-status-options-row {
+  height: 33px;
+  padding-block: 2px;
+  padding-inline: 0;
+  border-top: 1px solid color-mix(in oklab, var(--action-bar-border) 60%, transparent);
+}
+.toolbar-scroll-content.editor-action-status-options-content {
+  gap: 8px;
+  padding-inline: 8px;
+}
+.editor-action-status-options-row .toolbar-scroll-chevron[data-direction] {
+  background: var(--action-bar-bg);
+  border-color: var(--action-bar-border);
+}
+.editor-action-status-options-row:has(.field-inline-error) .toolbar-scroll-viewport {
+  overflow: visible;
+}
+/*
+ * Row 1's commands (and touch selection actions) scroll the same way: as wide as they are, they
+ *    give way before the title does, keeping room for a chevron and a button. An empty strip (a touch
+ *    slot rendering nothing) takes no room and no gap.
+ */
+.toolbar-scroll.editor-action-status-commands-scroll {
+  flex: 0 1000 auto;
+  min-width: 96px;
+}
+.toolbar-scroll.editor-action-status-commands-scroll:not(:has(.toolbar-scroll-content > *)) {
+  display: none;
+}
+.toolbar-scroll-content.editor-action-status-commands-content {
+  gap: 8px;
+}
+.editor-action-status-commands-scroll .toolbar-scroll-chevron[data-direction] {
+  background: var(--action-bar-bg);
+  border-color: var(--action-bar-border);
+}
+/* The prompt gives way first, then the breadcrumb, then the title; end actions never leave the bar. */
+.editor-action-status-crumbs {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted-foreground);
+}
+.editor-action-status-crumb-separator {
+  margin-inline: 4px;
+}
+.editor-action-status-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  /*
+   * Room for the ring of the shortcut after the name, which the overflow would clip; the margin
+   *      takes the padding back, so the bar keeps its height.
+   */
+  padding: 1px;
+  margin: -1px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+/*
+ * A title held at the width of its widest form (`data-reserve`, drawn unseen in the same cell), its
+ *    digits all one width, so a count in it does not move the commands after it.
+ */
+.editor-action-status-title-hold {
+  display: inline-flex;
+  flex-direction: column;
+  min-width: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.editor-action-status-title-hold::after {
+  content: attr(data-reserve);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.editor-action-status-title .muted {
+  font-weight: 400;
+}
+.editor-action-status-description {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  color: var(--muted-foreground);
+}
+.editor-action-status-description > span {
+  flex: none;
+}
+/*
+ * The prompt (or the error in its place) shrinks before anything else on the row: one line, cut
+ *    with an ellipsis, its whole text in the tooltip, down to a few words. The snap label keeps its
+ *    width.
+ */
+.editor-action-status-description:has(> .editor-action-status-prompt) {
+  min-width: 6rem;
+}
+.editor-action-status-description > .editor-action-status-prompt {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.editor-action-status-error {
+  color: #a43b2c;
+}
+.editor-action-status-snap::before {
+  content: "· ";
+  color: var(--muted-foreground);
+}
+.editor-action-status-modes,
+.editor-action-status-options,
+.editor-action-status-commands,
+.editor-action-status-actions,
+.editor-action-status-group,
+.copy-array-inputs {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+/* In the Inspector a group wraps inside the panel (Sweep's path plane fields and button). */
+.editor-action-status-group.wrapping {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.editor-action-status-modes,
+.editor-action-status-options {
+  gap: 8px;
+}
+.editor-action-status-modes + .editor-action-status-options {
+  padding-left: 8px;
+  border-left: 1px solid var(--action-bar-border);
+}
+.editor-action-status-actions {
+  padding-left: 8px;
+  border-left: 1px solid var(--action-bar-border);
+}
+/* A pressed bar button (and a split button's ▾ beside it) darkens on hover rather than fading. */
+.editor-action-status button[data-pressed]:hover:not(:disabled) {
+  background: var(--action-bar-active);
+  color: var(--action-bar-ink);
+}
+/*
+ * Every bar button except Cancel and Accept (`ActionBarButton`): the press colour. Hover and the
+ *    pressed state come from the bar's tokens (ui/theme.css).
+ */
+.editor-action-status
+button:not(.editor-action-status-cancel, .editor-action-status-accept):active:not(:disabled) {
+  background: var(--action-bar-active);
+  color: var(--action-bar-ink);
+}
+/*
+ * An unselected toggle of a choice (the RN bar's Size: Fit to host, Draw, Fixed length) takes the
+ *    bar's ink rather than an inherited colour, so in the dark theme it reads at full contrast
+ *    against the bar (#f3e3b0 on #2f2a1e, about 11:1). Disabled ones keep their fade.
+ */
+.dark .editor-action-status button[aria-pressed="false"]:not(:disabled) {
+  color: var(--action-bar-ink);
+}
+/* The shared input and radio tab hard-code their dark fills: inside the bar they use its tokens. */
+.dark .editor-action-status input {
+  border-color: rgb(var(--action-bar-field-border));
+  background: rgb(var(--action-bar-field));
+}
+.dark .editor-action-status div:has(> [role="radiogroup"]) {
+  background: var(--action-bar-track);
+}
+/*
+ * A radio tab with text items (Array's Spacing and Fit): its xs item is a 20 px square made for
+ *    icons, so the two words ran into each other. In the bar an item is as wide as its text.
+ */
+.editor-action-status .builder-radio-tab-item {
+  width: auto;
+  min-width: 24px;
+  padding-inline: 8px;
+}
+/* A selection bar's commands follow the name in the context row; a group starts after a divider. */
+.editor-action-status-commands {
+  padding-left: 8px;
+  border-left: 1px solid var(--action-bar-border);
+}
+/*
+ * The name of a run of selection commands ("Reassign reference" before First and Second), in the
+ *    look of a bar field's label (`.action-bar-field`): 6 px to its first button, as a label to its
+ *    control (the group's 4 px gap plus the margin).
+ */
+.editor-action-status-caption {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 24px;
+  margin-inline-end: 2px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.editor-action-status-commands [data-group] {
+  position: relative;
+  margin-left: 5px;
+}
+.editor-action-status-commands [data-group]::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 4px;
+  bottom: 4px;
+  border-left: 1px solid var(--action-bar-border);
+}
+.copy-array-inputs {
+  gap: 8px;
+}
+/*
+ * One labelled input of the options row (ActionBarField): label, then a 24 px control whose
+ *    width follows what it holds (a length fits "10 ft 11 15/16 in").
+ */
+.action-bar-field {
+  --action-bar-field-width: 112px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.action-bar-field-label {
+  flex: none;
+}
+.action-bar-field[data-width="count"] {
+  --action-bar-field-width: 48px;
+}
+/* A count with the number field's 24 px steppers (FieldInputAdapter kind="number"). */
+.action-bar-field[data-width="number"] {
+  --action-bar-field-width: 72px;
+}
+.action-bar-field[data-width="select"] {
+  --action-bar-field-width: 144px;
+}
+/* A type picker (TypeSelect, ComponentTypeSelect): twice a select, so long type names read whole. */
+.action-bar-field:has([data-type-select]) {
+  --action-bar-field-width: 288px;
+}
+/*
+ * The structural connection type picker, in the Connection tool's bar and a selected connection's
+ *    bar: as wide as the other type pickers, so "Shear tab: Extended, 3 bolts" reads whole.
+ */
+.action-bar-field[data-connection-type-picker],
+.action-bar-field[data-connection-type-bar-field] {
+  --action-bar-field-width: 288px;
+}
+/*
+ * Piping type pickers (MEP pickers) sized to what they hold: a pipe type's name ("PVC Sch 40 DWV")
+ *    with its mark, a system's ("Sanitary", "Vent") with its swatch.
+ */
+.action-bar-field:has([data-type-select][data-type-category="pipe"]) {
+  --action-bar-field-width: 200px;
+}
+.action-bar-field:has([data-type-select][data-type-category="piping-system"]) {
+  --action-bar-field-width: 140px;
+}
+/* Sweep type pickers: the type's profile and "Turned-down edge 12″". */
+.action-bar-field:has(
+  [data-type-select]:is(
+      [data-type-category="wall-sweep"],
+      [data-type-category="wall-reveal"],
+      [data-type-category="fascia"],
+      [data-type-category="gutter"],
+      [data-type-category="slab-edge"]
+    )
+) {
+  --action-bar-field-width: 212px;
+}
+/* The selection bar's design option picker: room for "Set: Option". */
+.action-bar-field.design-option-bar-field {
+  --action-bar-field-width: 176px;
+}
+/* The text format bar's Size and Line spacing: a count with its unit ("12 pt", "1.15 ×") inside. */
+.action-bar-field.rich-text-format-number {
+  --action-bar-field-width: 76px;
+}
+/* A wide picker select (MEP pickers PK1): a fitting's name reads whole. */
+.action-bar-field:has([data-option-picker="wide"]) {
+  --action-bar-field-width: 300px;
+}
+/* A narrow picker select: a short value with its chevron (a pipe size, "1 1/2″"). */
+.action-bar-field:has([data-option-picker="narrow"]) {
+  --action-bar-field-width: 80px;
+}
+.action-bar-field input,
+.action-bar-field[data-width="select"] [role="combobox"],
+.action-bar-field [data-type-select] {
+  width: var(--action-bar-field-width);
+  height: 24px;
+  border-radius: 8px;
+}
+/*
+ * A slider and its typed value in one field (ActionBarSliderField): an 88 px track, then the
+ *    number with its unit inside the input.
+ */
+.action-bar-slider-field {
+  --action-bar-field-width: 56px;
+  gap: 8px;
+}
+.action-bar-slider {
+  /* The shared slider fills and draws its thumb in `--info`: amber in the bar. */
+  --info: var(--action-bar-accent);
+  flex: none;
+  display: flex;
+  align-items: center;
+  width: 88px;
+}
+.action-bar-field .action-bar-slider input,
+.dark .editor-action-status .action-bar-slider input {
+  width: 100%;
+  height: 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.action-bar-slider-value {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.action-bar-slider-value input {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.action-bar-slider-value input:placeholder-shown {
+  text-align: left;
+}
+.action-bar-slider-value input:has(+ span) {
+  padding-right: 20px;
+}
+.action-bar-slider-value > span {
+  position: absolute;
+  right: 8px;
+  pointer-events: none;
+}
+/* The plane offset of a profile sketch: the offset input or the bound level, then the level menu. */
+.plane-offset-badge [role="combobox"] {
+  width: auto;
+  max-width: 160px;
+}
+.plane-offset-level {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding-inline: 8px;
+  border: 1px solid rgb(var(--primary-300));
+  border-radius: 8px;
+  background: rgb(var(--primary-100));
+  color: var(--foreground);
+}
+.duplicate-placement-inputs [data-slot="field-row"] {
+  align-items: center;
+  border: 0;
+}
+.duplicate-placement-inputs [data-slot="field-row-content"] {
+  min-height: 0;
+  padding-inline-start: 4px;
+}
+.duplicate-placement-inputs input {
+  width: 96px;
+}
+.duplicate-placement-inputs .field-inline-error {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  white-space: normal;
+  width: 220px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: var(--background);
+}
+.editor-action-status .editor-action-status-cancel {
+  color: var(--destructive);
+  background: color-mix(in oklab, var(--destructive) 8%, transparent);
+}
+.editor-action-status .editor-action-status-cancel:hover {
+  color: var(--destructive);
+  background: color-mix(in oklab, var(--destructive) 16%, transparent);
+}
+.editor-action-status .editor-action-status-accept {
+  color: rgb(var(--good-700));
+  background: rgb(var(--good-500) / 0.14);
+}
+.editor-action-status .editor-action-status-accept:hover {
+  color: rgb(var(--good-800));
+  background: rgb(var(--good-500) / 0.24);
+}
+/*
+ * A drawing tool's red and green buttons change their words as a draft starts and ends (Cancel and
+ *    Discard corner, Done and Finish polyline): a minimum width keeps the common changes from
+ *    moving the bar; longer labels still grow. Not on icon-only bars or touch keys.
+ */
+.editor-action-status:not(.compact)
+:is(.editor-action-status-cancel, .editor-action-status-accept):not(.editor-touch-key) {
+  min-width: 6.5rem;
+}
+/* Narrow bars: buttons and mode items keep their icon; the text stays for assistive technology. */
+/* A sketch bar button's key (`barKey`): after the text, hidden with it on narrow bars. */
+.editor-action-status .editor-action-status-key {
+  margin-inline-start: 2px;
+}
+@container (max-width: 900px) {
+  .editor-action-status button:has(svg) .editor-action-status-key {
+    display: none;
+  }
+  .editor-action-status:not(.compact)
+    :is(.editor-action-status-cancel, .editor-action-status-accept):not(.editor-touch-key) {
+    min-width: 0;
+  }
+  .editor-action-status button:has(svg):not(.member-cut-pattern-button) .editor-action-status-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/*
+ * TCH-2 touch keys: begin. The running tool's keys a touch device lacks (Back, Next, Rotate, Finish
+ *    or Confirm), rendered in touch mode only, before Cancel and Accept. The buttons keep the bar's
+ *    24 px look; the hit area around each is 40 px high and at least 40 px wide.
+ */
+.editor-action-status-touch-keys {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 4px;
+}
+.editor-action-status .editor-touch-key {
+  position: relative;
+  min-width: 40px;
+}
+.editor-action-status .editor-touch-key::after {
+  content: "";
+  position: absolute;
+  inset: -8px -2px;
+}
+/* TCH-2 touch keys: end. */
+/*
+ * Edit focus: while an edit session is open, canvas DOM overlays fade with the veiled view and
+ *    stop taking the pointer; the session's own badges are marked to stay.
+ */
+.scene-edit-focus > .scene-dom-overlay-root:not([data-edit-focus="keep"]) {
+  opacity: 0.4;
+}
+.scene-edit-focus > .scene-dom-overlay-root:not([data-edit-focus="keep"]) * {
+  pointer-events: none !important;
+}
+/*
+ * Instant drags: while the pointer moves the items, the canvas DOM overlays (grips, badges, edit
+ *    buttons) would stand where the items were; they show again from the rest preview on.
+ */
+.scene-instant-drag .scene-dom-overlay-root:not([data-drag-overlay="keep"]),
+.scene-instant-drag > .measurement-helper {
+  visibility: hidden;
+}
+.viewport > div.marquee-overlay,
+[data-pdf-page-view] > div.marquee-overlay {
+  position: absolute !important;
+  pointer-events: none;
+  z-index: var(--z-canvas-overlay);
+  border: 1px solid #347bd7;
+  background: #347bd71a;
+}
+.viewport > div.marquee-overlay.crossing,
+[data-pdf-page-view] > div.marquee-overlay.crossing {
+  border-color: #26946b;
+  border-style: dashed;
+  background: #26946b26;
+}
+.marquee-overlay.crossing span {
+  color: #197350;
+  background: #f0fff7ed;
+}
+.marquee-overlay span {
+  position: absolute;
+  left: 0;
+  top: -23px;
+  white-space: nowrap;
+  color: #2761a9;
+  font-size: 10px;
+  background: #f7faffed;
+  border-radius: 4px;
+  padding: 2px 5px;
+}
+/*
+ * The PDF locate ring: placed on the located text hit, it closes on it from `--pdf-locate-start`
+ *    out and fades; a new locate mounts it again, so it plays again.
+ */
+.pdf-locate-ring {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+}
+.pdf-locate-ring::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--pdf-locate-start));
+  border: 2px solid var(--pdf-locate-color);
+  border-radius: 6px;
+  opacity: 0;
+  animation: pdf-locate-home var(--pdf-locate-ms) cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+@keyframes pdf-locate-home {
+  0% {
+    inset: calc(-1 * var(--pdf-locate-start));
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  70% {
+    inset: 0;
+    opacity: 1;
+  }
+  100% {
+    inset: 0;
+    opacity: 0;
+  }
+}
+/* Reduced motion: no homing, the ring shows on the hit and fades. */
+@media (prefers-reduced-motion: reduce) {
+  .pdf-locate-ring::before {
+    inset: 0;
+    animation-name: pdf-locate-flash;
+  }
+}
+@keyframes pdf-locate-flash {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  30%,
+  70% {
+    opacity: 1;
+  }
+}
+@media (max-width: 800px) {
+  .scene-toolbar {
+    left: 8px;
+    right: 8px;
+    max-width: calc(100% - 16px);
+    gap: 4px;
+  }
+  .scene-toolbar .toolbar-group {
+    padding: 2px;
+  }
+  .scene-toolbar button {
+    min-width: 24px;
+  }
+}
+
+/* A split button of the tool row: the main part runs the shown tool, the arrow opens the others. */
+.toolbar-split {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+.toolbar-split .toolbar-split-main {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.toolbar-split .toolbar-split-arrow {
+  width: 16px;
+  padding: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.toolbar-split .toolbar-split-arrow svg {
+  width: 12px;
+  height: 12px;
+}
+/* The arrow follows the main part while its tool runs. */
+.toolbar-split[data-pressed] .toolbar-split-arrow {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+
+/* The toolbar's tool row: scrolls sideways with no scrollbar; a chevron lies over each end it can scroll to. */
+.toolbar-scroll {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-self: stretch;
+}
+.toolbar-scroll-viewport {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  /* Its own stacking context, so a z-indexed child (a radio tab's `z-10` segments) stays under the chevrons. */
+  isolation: isolate;
+  /* Tab brings a button into view clear of the chevrons. */
+  scroll-padding-inline: var(--toolbar-scroll-inset, 32px);
+}
+.toolbar-scroll-viewport::-webkit-scrollbar {
+  display: none;
+}
+.toolbar-scroll-content {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  white-space: nowrap;
+}
+/* The row overflows and scrolls; nothing in it shrinks under its neighbour. */
+.toolbar-scroll-content > * {
+  flex: none;
+}
+.toolbar-scroll-chevron {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  width: var(--toolbar-scroll-inset, 32px);
+  background: rgb(var(--primary-150));
+}
+.toolbar-scroll-chevron[data-direction="left"] {
+  left: 0;
+  justify-content: flex-start;
+  border-right: 1px solid rgb(var(--primary-300));
+}
+.toolbar-scroll-chevron[data-direction="right"] {
+  right: 0;
+  justify-content: flex-end;
+  border-left: 1px solid rgb(var(--primary-300));
+}
+/* A grid's strip in `ToolbarScroll` (`GridToolbar`'s `wrapRow`): flush segments, the search filling what they leave. */
+.toolbar-scroll-content.grid-toolbar-scroll-content {
+  align-self: stretch;
+  align-items: stretch;
+  gap: 0;
+  min-width: 100%;
+}
+.grid-toolbar-scroll-content > .grid-toolbar-search {
+  flex: 1 0 auto;
+  width: 12rem;
+}
+.grid-toolbar-scroll .toolbar-scroll-chevron[data-direction] {
+  background: var(--background);
+  border-color: var(--border);
+}
+/* With no search, the spacer takes the room, so the host's actions stay at the strip's right end. */
+.grid-toolbar-scroll-content > .grid-toolbar-spacer {
+  flex: 1 0 0;
+}
+/* The takeoff workbook's tab strip (`takeoff-workbook.tsx`): chevrons on the strip's own fill. */
+.takeoff-tabs-scroll .toolbar-scroll-chevron[data-direction] {
+  background: var(--muted);
+  border-color: var(--border);
+}
+/* A dialog pane's header tools (`DialogSidebarPane`): as wide as they are, at the strip's right end; the crumbs take the rest. */
+.toolbar-scroll.dialog-sidebar-pane-toolbar-scroll {
+  flex: 0 1 auto;
+}
+
+.ceiling-status {
+  position: absolute;
+  z-index: var(--z-control-ceiling-status);
+  top: calc(12px + var(--editor-action-bar-height, 0px));
+  left: 12px;
+  max-width: min(560px, calc(100% - 24px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  font-size: 12px;
+  box-shadow: 0 2px 6px #183b3210;
+}
+.ceiling-status > span {
+  flex: 1 1 220px;
+}
+
+/* The Color by legend: the ceiling status's panel, bottom left. */
+.color-by-legend {
+  /* Placed by `FloatingPanel` (moved by its title, owner feedback October 29). */
+  z-index: var(--z-control-ceiling-status);
+  width: max-content;
+  max-width: min(320px, calc(100% - 24px));
+  max-height: min(50%, 360px);
+  overflow: auto;
+  padding: 6px 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  font-size: 12px;
+  box-shadow: 0 2px 6px #183b3210;
+}
+.color-by-legend-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 4px 2px;
+  font-weight: 600;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.color-by-legend-title:active {
+  cursor: grabbing;
+}
+.color-by-legend-grip {
+  color: var(--muted-foreground);
+}
+.color-by-legend-place {
+  padding: 0 4px;
+  border-radius: 4px;
+  color: var(--muted-foreground);
+  font-weight: 400;
+  white-space: nowrap;
+}
+.color-by-legend-place:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.color-by-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.color-by-legend-row > button:last-child {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-align: left;
+}
+.color-by-legend-row > button:last-child:hover {
+  background: var(--muted);
+}
+.color-by-legend-row > button:last-child > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.color-by-legend-count {
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Shared canvas measurement controls keep the viewport dimensions unchanged. */
+.measurement-helper {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: var(--z-canvas-annotation);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.measurement-badge,
+.viewport-action-button {
+  box-sizing: border-box;
+  min-height: 18px;
+  height: 18px;
+  font-size: 10px;
+  line-height: 14px;
+  padding: 1px 4px;
+  border: 1px solid rgba(83, 108, 145, 0.55);
+  border-radius: 3px;
+  background: rgba(240, 243, 248, 0.62);
+  color: #354b65;
+  white-space: nowrap;
+  cursor: text;
+}
+.measurement-helper.helper .measurement-badge,
+.measurement-helper.helper .viewport-action-button {
+  border-color: rgba(56, 117, 99, 0.45);
+  background: rgba(235, 248, 243, 0.62);
+  color: #315d50;
+}
+.measurement-badge:focus-visible,
+.viewport-action-button:focus-visible {
+  outline: 1px solid #427fc5;
+  outline-offset: -1px;
+}
+.measurement-badge.readonly {
+  border-style: dashed;
+  color: #647589;
+  cursor: default;
+}
+/* A connector label (FX10): one small line, symbol and text, read only. */
+.measurement-badge.connector-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 13px;
+  height: 13px;
+  font-size: 8.5px;
+  line-height: 11px;
+  padding: 0 3px;
+}
+/* A value worked out from others: muted, weight 400, as a value following a source reads. */
+.measurement-badge.follows {
+  color: #647589;
+  font-weight: 400;
+}
+.viewport-action-button {
+  cursor: pointer;
+  padding: 1px 3px;
+  min-width: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  pointer-events: auto;
+}
+.measurement-editor {
+  position: relative;
+  height: 18px;
+}
+.measurement-editor input {
+  display: block;
+  width: 92px;
+  min-width: 0;
+  max-width: 92px;
+  height: 18px;
+  min-height: 18px;
+  font-size: 10px;
+  line-height: 14px;
+  padding: 1px 4px;
+  border: 1px solid #427fc5;
+  border-radius: 4px;
+  background: rgba(240, 243, 248, 0.78);
+  color: #354b65;
+}
+/*
+ * LCC7: the field a click on a ⇕ shows (`src/scene/grip-value-field.ts`): one badge, the name
+ *    then the value ("Top offset 0 ft 7 13/16 in"), as the canvas readouts with a name read; the
+ *    value is selected until the first key.
+ */
+.grip-value-field {
+  display: inline-flex;
+  align-items: center;
+  /* RBT4: the result of a relative entry sits beside the box, as the badges' gap. */
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.grip-value-field .grip-value-field-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-color: #427fc5;
+}
+.grip-value-field .grip-value-field-label {
+  color: #647589;
+}
+.grip-value-field .grip-value-field-input {
+  border-radius: 2px;
+  padding: 0 1px;
+}
+.grip-value-field .grip-value-field-input[data-selected] {
+  background: rgba(66, 127, 197, 0.22);
+}
+.measurement-error {
+  position: absolute;
+  top: 24px;
+  left: 0;
+  font-size: 11px;
+  color: #a43b2c;
+  width: 200px;
+  padding: 5px;
+  background: #fff8f2;
+  border: 1px solid #eed2c7;
+  border-radius: 4px;
+}
+/*
+ * The Temporary Reference Point's cursor box (`temp-reference-cursor-box.ts`, mockup 2.2.A): the
+ *    grip value field grown to one row per axis, a label column and right-aligned values; the row
+ *    taking keys is underlined once typed in. While a lock leaves one row (2.4), a key chip column
+ *    in the guide's color leads and the other rows read only, gray.
+ */
+.grip-value-field.temp-reference-field {
+  align-items: flex-start;
+}
+.grip-value-field .grip-value-field-box.temp-reference-rows {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 6px;
+  row-gap: 1px;
+  align-items: center;
+  height: auto;
+  padding: 2px 4px;
+}
+.grip-value-field .grip-value-field-box.temp-reference-rows[data-locked] {
+  grid-template-columns: auto auto auto;
+}
+.temp-reference-row {
+  display: contents;
+}
+.temp-reference-rows .grip-value-field-input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.temp-reference-row[data-active] .grip-value-field-input:not([data-selected]) {
+  box-shadow: inset 0 -1px 0 #427fc5;
+}
+.temp-reference-row[data-readonly] > * {
+  opacity: 0.55;
+}
+.grip-value-field .temp-reference-chip {
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  padding: 0 3px;
+  font-weight: 600;
+  line-height: 12px;
+}
+.grip-value-field .temp-reference-chip:empty {
+  border: 0;
+  padding: 0;
+}
+/* Under the stacked box's last row (the shared rule sits one 18 px line down). */
+.measurement-error.temp-reference-error {
+  top: calc(100% + 3px);
+}
+
+.measurement-helper.helper .measurement-editor input {
+  border-color: rgba(56, 117, 99, 0.65);
+  background: rgba(235, 248, 243, 0.78);
+  color: #315d50;
+}
+/*
+ * One hidden button per drawn sketch dimension, at its value text (`data-sketch-dimension`): the
+ *    text itself is drawn in the scene and the canvas takes the pointer there.
+ */
+.sketch-dimension-hook {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+}
+.measurement-label-prompt {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+.measurement-badge-icon {
+  vertical-align: middle;
+}
+/*
+ * The XY / Z chip of Move, Copy and Array and of the insert tools: one box (the
+ *    `.measurement-badge` border, background and radius) below the first badge, borderless options
+ *    inside it, and one current-option fill under them that slides to the chosen option (U3D6; its
+ *    place is set by `MoveAxisChipFill`).
+ */
+.measurement-helper.move-axis-chip {
+  transform: translate(-50%, calc(-50% + 22px));
+  gap: 1px;
+  box-sizing: border-box;
+  height: 20px;
+  padding: 1px;
+  border: 1px solid rgba(83, 108, 145, 0.55);
+  border-radius: 3px;
+  background: rgba(240, 243, 248, 0.62);
+  white-space: nowrap;
+}
+.move-axis-chip .move-axis-fill {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  left: 0;
+  border-radius: 2px;
+  background: rgba(66, 127, 197, 0.85);
+  pointer-events: none;
+  transition:
+    transform 140ms ease-out,
+    width 140ms ease-out;
+}
+.move-axis-chip .move-axis-option {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 18px;
+  height: 16px;
+  padding: 1px 5px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: #354b65;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 140ms ease-out;
+}
+.move-axis-chip .move-axis-option:not(.current):hover {
+  background: rgba(83, 108, 145, 0.14);
+}
+.move-axis-chip .move-axis-option.current {
+  color: #fff;
+}
+/* An option that cannot be chosen here; its title says why. */
+.move-axis-chip .move-axis-option[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+  .move-axis-chip .move-axis-fill,
+  .move-axis-chip .move-axis-option {
+    transition: none;
+  }
+}
+/*
+ * A badge's glyph (`CanvasMeasurement.glyph`, "H"): a start slot of its own, flush with the badge's
+ *    left edge (over its padding), with its own background and a divider in the badge's border color.
+ */
+.measurement-badge-glyph {
+  display: inline-block;
+  margin: -1px 4px -1px -4px;
+  padding: 1px 4px;
+  border-right: 1px solid rgba(83, 108, 145, 0.55);
+  border-radius: 2px 0 0 2px;
+  background: rgba(83, 108, 145, 0.16);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 14px;
+  vertical-align: top;
+}
+/*
+ * The Label button shows while its badge is hovered or focused, or its menu is open. Opacity keeps
+ *    its place in the layout; devices without hover always show it.
+ */
+.measurement-helper [data-dimension-label-menu] {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.measurement-helper:hover [data-dimension-label-menu],
+.measurement-helper:focus-within [data-dimension-label-menu],
+.measurement-helper [data-dimension-label-menu][data-state="open"] {
+  opacity: 1;
+}
+@media (hover: none) {
+  .measurement-helper [data-dimension-label-menu] {
+    opacity: 1;
+  }
+}
+
+/* Object wall-distance editor. The input rule must follow input[aria-invalid] (same specificity). */
+.object-distance-editor {
+  position: relative;
+  height: 20px;
+}
+.object-distance-editor input {
+  display: block;
+  width: 92px;
+  min-width: 0;
+  max-width: 92px;
+  height: 18px;
+  min-height: 18px;
+  font-size: 10px;
+  line-height: 14px;
+  padding: 1px 4px;
+  border: 1px solid rgba(56, 117, 99, 0.65);
+  border-radius: 3px;
+  background: rgba(235, 248, 243, 0.72);
+  color: #315d50;
+}
+.object-distance-error {
+  position: absolute;
+  top: 22px;
+  left: 0;
+  font-size: 10px;
+  color: #a43b2c;
+  width: 180px;
+  padding: 4px;
+  background: #fff8f2;
+  border-radius: 4px;
+}
+
+/* The ribbon's panel toggles (R11) show the panel's state by its icon, not a pressed fill. */
+.ribbon-panel button[data-panel-toggle="tools"][aria-pressed="true"],
+.ribbon-panel .inspector-toggle[aria-pressed="true"] {
+  background: transparent;
+  color: inherit;
+}
+.ribbon-panel button[data-panel-toggle="tools"]:hover,
+.ribbon-panel .inspector-toggle:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+[data-slot="panel-header"] h2 {
+  margin: 0;
+}
+
+.move-snap-label {
+  color: #00866b;
+}
+
+/* Plan-only saved section markers share the canvas coordinate frame. */
+.section-marker-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: var(--z-canvas-marker);
+  /* Palette variables are supplied by useDomOverlay from scene-theme.ts. */
+  color: var(--marker-color);
+}
+.section-marker-overlay > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+/* Places the name field a click on a selected gridline's bubble opens, centred on the bubble. */
+.gridline-name-field {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: all;
+}
+.section-cut {
+  stroke: currentColor;
+  stroke-width: 1.5;
+  fill: none;
+  pointer-events: none;
+}
+.section-cut-hit {
+  stroke: transparent;
+  stroke-width: 16;
+  pointer-events: none;
+}
+/* A section head's pick area: its family's extent (GHF7), picked through the canvas pick registry. */
+.section-head-hit {
+  fill: transparent;
+  stroke: none;
+  pointer-events: none;
+}
+.section-range {
+  fill: currentColor;
+  opacity: 0.08;
+  pointer-events: none;
+}
+.section-far-boundary {
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+  cursor: ns-resize;
+}
+.section-far-hit {
+  stroke: transparent;
+  stroke-width: 12;
+  pointer-events: stroke;
+}
+/*
+ * Every edit handle of a DOM overlay (`SvgHandle`): filled in the selection colour with a ring in
+ *    the canvas background colour. The stroke is painted under the fill, so only its outer half
+ *    shows: twice the ring width gives the ring. `MeshHandle` draws the same handle in Three.js;
+ *    both read `HANDLE_STYLE`.
+ */
+.section-grip {
+  fill: var(--marker-selected, #4c8de8);
+  stroke: var(--handle-ring, var(--background, white));
+  stroke-width: calc(var(--grip-ring-width, 2) * 2px);
+  paint-order: stroke;
+  filter: drop-shadow(0 0.8px 0.9px rgb(15 23 42 / 0.28));
+  pointer-events: all;
+  cursor: move;
+}
+/* The Displace tool's lettered arrows: only their press area takes the pointer. */
+.displace-arrow > :not(.displace-arrow-hit) {
+  pointer-events: none;
+}
+.displace-arrow-hit {
+  fill: transparent;
+  pointer-events: all;
+  cursor: pointer;
+}
+.displace-arrow:hover > line:nth-of-type(2) {
+  stroke-width: 3.5px;
+}
+.displace-arrow-letter {
+  font-size: 11px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke-width: 3px;
+  pointer-events: none;
+}
+/* Hover (CH7): the ring turns into a halo in the selection colour. */
+.section-grip:hover {
+  stroke: color-mix(
+    in srgb,
+    var(--marker-selected, #4c8de8) var(--handle-hover-ring-opacity, 45%),
+    transparent
+  );
+  stroke-width: calc((var(--grip-ring-width, 2) + var(--handle-hover-ring, 3)) * 2px);
+}
+/*
+ * Focus (datum grips are focusable for Tab, DH15): no browser focus ring, which drew a dark
+ *    rounded square around the circle on every press; keyboard focus shows the hover halo instead.
+ *    The datum's 3D/2D tag and head checkbox show their own state while focused.
+ */
+.section-grip:focus,
+[data-datum-tag]:focus,
+g[role="checkbox"][tabindex]:focus {
+  outline: none;
+}
+.section-grip:focus-visible {
+  stroke: color-mix(
+    in srgb,
+    var(--marker-selected, #4c8de8) var(--handle-hover-ring-opacity, 45%),
+    transparent
+  );
+  stroke-width: calc((var(--grip-ring-width, 2) + var(--handle-hover-ring, 3)) * 2px);
+}
+/* The annotation crop's handles: hollow pills, a selection ring around the background colour. */
+.section-grip.canvas-handle-secondary {
+  fill: var(--handle-ring, var(--background, white));
+  stroke: var(--marker-selected, #4c8de8);
+  stroke-width: 1.5px;
+  paint-order: normal;
+}
+.section-grip.canvas-handle-secondary:hover {
+  stroke-width: 3px;
+}
+/* A hovered frame's preview of its handles: drawn faintly, takes no pointer (CH4, CH5). */
+.section-grip.canvas-handle-preview,
+.canvas-handle-glyph.canvas-handle-preview {
+  opacity: var(--handle-preview-opacity, 0.35);
+  pointer-events: none;
+  filter: none;
+}
+/* The centre dot of a reference end on a DOM handle (CH6; a section's length grips, SLG3). */
+.section-grip-reference {
+  fill: var(--handle-ring, var(--background, white));
+  pointer-events: none;
+}
+/*
+ * Align in a section (SLG11): the picked target solid, the candidate under the pointer dashed,
+ *    the moved wall or beam as the click leaves it as a dashed outline.
+ */
+.section-align-overlay {
+  pointer-events: none;
+}
+.section-align-target,
+.section-align-hover {
+  stroke: var(--marker-selected, #4c8de8);
+  stroke-width: 1.5px;
+}
+.section-align-hover {
+  stroke-dasharray: 6 4;
+}
+.section-align-result {
+  fill: color-mix(in srgb, var(--marker-selected, #4c8de8) 10%, transparent);
+  stroke: var(--marker-selected, #4c8de8);
+  stroke-width: 1.5px;
+  stroke-dasharray: 6 4;
+}
+/* The arrow of a section box face handle, along the face's normal. */
+.canvas-handle-glyph {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.9px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+/* The text of a value badge or a switch on the model (`SvgValueHandle`). */
+.canvas-handle-text text {
+  fill: var(--marker-selected, #4c8de8);
+  stroke: none;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.canvas-handle-text rect {
+  fill: var(--marker-selected, #4c8de8);
+  stroke: none;
+}
+.canvas-handle-text text[data-current] {
+  fill: var(--handle-ring, var(--background, white));
+}
+/*
+ * Revit-style directional arrow handle (Variant A): invisible hit circle + solid triangle with
+ *    background halo ring.
+ */
+.section-grip.canvas-handle-arrow-hit,
+.section-grip.canvas-handle-arrow-hit:hover,
+.section-grip.canvas-handle-arrow-hit:focus-visible {
+  fill: transparent;
+  stroke: none;
+  filter: none;
+}
+.section-grip.canvas-handle-arrow {
+  fill: var(--marker-selected, #4c8de8);
+  stroke: var(--handle-ring, var(--background, white));
+  stroke-width: calc(var(--grip-ring-width, 2) * 2px);
+  stroke-linejoin: round;
+  paint-order: stroke;
+  filter: drop-shadow(0 0.8px 0.9px rgb(15 23 42 / 0.28));
+  pointer-events: none;
+}
+.canvas-handle-arrow-hit:hover + .canvas-handle-arrow,
+.canvas-handle-arrow-hit:focus-visible + .canvas-handle-arrow {
+  stroke: color-mix(
+    in srgb,
+    var(--marker-selected, #4c8de8) var(--handle-hover-ring-opacity, 45%),
+    transparent
+  );
+  stroke-width: calc((var(--grip-ring-width, 2) + var(--handle-hover-ring, 3)) * 2px);
+}
+/* A 2D annotation handle (`AnnotationGrips`, CH11): the same Solid accent as `.section-grip`. */
+.canvas-handle-square {
+  box-sizing: border-box;
+  border-style: solid;
+  border-color: var(--handle-ring, var(--background, white));
+  background: var(--marker-selected, #4c8de8);
+  box-shadow: 0 0.8px 1.8px rgb(15 23 42 / 0.3);
+}
+.canvas-handle-square:hover {
+  box-shadow: 0 0 0 calc(var(--handle-hover-ring, 3) * 1px)
+    color-mix(
+      in srgb,
+      var(--marker-selected, #4c8de8) var(--handle-hover-ring-opacity, 45%),
+      transparent
+    );
+}
+/* Isometric section box frame: grips on faces turned away from the camera are dimmed. */
+.section-box-grip-back {
+  opacity: var(--grip-back-opacity);
+}
+.section-box-edge-hit {
+  pointer-events: stroke;
+  cursor: move;
+}
+.section-box-snap {
+  pointer-events: none;
+}
+.section-cursor {
+  fill: var(--marker-selected);
+  pointer-events: none;
+}
+.section-go-to,
+.section-flip {
+  position: absolute;
+  pointer-events: auto;
+}
+.viewport-edit-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: var(--z-canvas-marker);
+}
+.viewport-edit-button {
+  position: absolute;
+  pointer-events: auto;
+}
+.section-marker-overlay .selected {
+  color: var(--marker-selected);
+}
+
+.section-marker-overlay.creating .section-cut-hit,
+.section-marker-overlay.creating .section-head-hit,
+.section-marker-overlay.moving .section-head-hit,
+.section-marker-overlay.creating .section-far-boundary,
+.section-marker-overlay.creating .section-far-hit,
+.section-marker-overlay.creating .section-grip,
+.section-marker-overlay.moving .section-cut-hit,
+.section-marker-overlay.moving .section-far-boundary,
+.section-marker-overlay.moving .section-far-hit,
+.section-marker-overlay.moving .section-grip {
+  pointer-events: none;
+}
+
+.viewport-action-button > svg {
+  display: block;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+/*
+ * A constraint's button: a 14px padlock or EQ in the 18px button; held, a solid plate in the handle
+ *    blue (`SCENE_FIXED_COLORS.handle`), light and dark. The repeated attribute outweighs the
+ *    colors of `.measurement-helper.helper`.
+ */
+.viewport-action-button[data-constraint-state]:has(> svg) {
+  padding: 1px;
+}
+.viewport-action-button[data-constraint-state][data-constraint-state="closed"],
+.viewport-action-button[data-constraint-state][data-constraint-state="equal"] {
+  border-color: #2875cc;
+  background: #2875cc;
+  color: #ffffff;
+}
+.viewport-action-button[data-constraint-state="closed"]:focus-visible,
+.viewport-action-button[data-constraint-state="equal"]:focus-visible {
+  outline-color: #ffffff;
+  outline-offset: -2px;
+}
+/*
+ * LCC14: every canvas `+` is a disc in the selection colour with the canvas background ring and a
+ *    white glyph, darker on hover and focus; the button keeps its 20 px hit area
+ *    (`PLUS_HANDLE_STYLE`). The colours are the scene theme's `selection`, `selectionHover` and
+ *    `background` (src/scene/scene-theme.ts), light and dark. LCC4: the passive mark at a line
+ *    element's fixed end while its length or angle is typed, a background disc with that ring.
+ */
+.measurement-helper {
+  --canvas-plus-fill: #4c8de8;
+  --canvas-plus-hover: #2875cc;
+  --canvas-plus-ring: #f0f3ef;
+  --canvas-plus-glyph: #ffffff;
+}
+.dark .measurement-helper {
+  /* A deeper blue than the dark scene's selection, so the white glyph reads. */
+  --canvas-plus-fill: #3f87e6;
+  --canvas-plus-hover: #2c6fc7;
+  --canvas-plus-ring: #181d24;
+}
+.measurement-helper .viewport-action-button.canvas-plus-handle {
+  width: 20px;
+  min-width: 20px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+.measurement-helper .viewport-action-button.canvas-plus-handle:focus-visible {
+  outline: none;
+}
+.canvas-plus-handle-disc {
+  fill: var(--canvas-plus-fill);
+  stroke: var(--canvas-plus-ring);
+  paint-order: stroke;
+  filter: drop-shadow(0 0.8px 0.9px rgb(15 23 42 / 0.28));
+}
+.canvas-plus-handle:hover .canvas-plus-handle-disc,
+.canvas-plus-handle:focus-visible .canvas-plus-handle-disc {
+  fill: var(--canvas-plus-hover);
+}
+.canvas-plus-handle-mark {
+  fill: none;
+  stroke: var(--canvas-plus-glyph);
+}
+.line-fixed-end-mark {
+  fill: var(--canvas-plus-ring);
+  stroke: var(--canvas-plus-fill);
+}
+
+/* Shortcut chips on the ribbon's tab row (Exit Walk) give way at laptop widths. */
+@media (max-width: 1500px) {
+  .editor-ribbon-dock [data-slot="kbd-group"] {
+    display: none;
+  }
+}
+
+.object-issue-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-canvas-overlay);
+}
+/* Placed at the anchor's x (`WorldIssueMarkers`): centred whatever the width its count adds. */
+.object-issue-marker {
+  position: absolute;
+  translate: -50% 0;
+}
+/* The issue count of a badge (several issues, or overlapping badges merged), in its icon's colour. */
+.object-issue-count {
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.viewport-action-button-warning {
+  color: var(--severity-warning-fg);
+  background: var(--severity-warning-bg);
+  border-color: var(--severity-warning-border);
+}
+.viewport-action-button-error {
+  color: var(--severity-error-fg);
+  background: var(--severity-error-bg);
+  border-color: var(--severity-error-border);
+}
+.viewport-action-button-info {
+  color: var(--severity-info-fg);
+  background: var(--severity-info-bg);
+  border-color: var(--severity-info-border);
+}
+.viewport-action-button-warning:hover,
+.viewport-action-button-error:hover,
+.viewport-action-button-info:hover {
+  filter: brightness(0.94);
+}
+/* A badge's card: each issue on a row, Accept at its end. */
+.object-issue-card {
+  max-width: min(360px, calc(100vw - 24px));
+}
+.object-issue-card .object-issue-list {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+.object-issue-card .object-issue-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+}
+.object-issue-card .object-issue-message {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
+  padding-top: 3px;
+}
+.object-issue-card .object-issue-more {
+  margin: 0;
+  padding: 0 10px 6px;
+  opacity: 0.72;
+}
+.issue-warning {
+  color: var(--severity-warning-fg);
+}
+.issue-error {
+  color: var(--severity-error-fg);
+}
+.issue-info {
+  color: var(--severity-info-fg);
+}
+
+.object-issue-marker.viewport-action-button-warning {
+  opacity: 0.6;
+}
+.object-issue-marker.viewport-action-button-warning:hover,
+.object-issue-marker.viewport-action-button-warning:focus-visible,
+.object-issue-marker[data-selected="true"] {
+  opacity: 1;
+}
+/* A selected unresolved 3D dimension, drawn only as its issue marker. */
+.object-issue-marker[data-selected="true"] {
+  outline: 2px solid var(--marker-selected);
+  outline-offset: 1px;
+}
+
+/* APP-2 snap group: master switch, angle chip, options menu and the tool status line. */
+.scene-toolbar .snap-angle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 34px;
+  height: 24px;
+  padding-inline: 6px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.scene-toolbar .snap-held {
+  padding-inline: 4px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+.scene-toolbar .snap-toolbar[data-snap-suspended] button[aria-pressed="true"] {
+  background: transparent;
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+.snap-options .snap-options-note {
+  max-width: 220px;
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.snap-status {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+/*
+ * Temporary hide/isolate hides something in the open view (docs/tasks/hide-isolate, "Tints and
+ *    frames"): a frame over the canvas with its label at the bottom left, above the bottom bar. A DOM
+ *    overlay that never takes the pointer and never reaches a capture. The accent token is themed, so
+ *    light and dark both read it (blue-600 light, blue-400 dark).
+ */
+/* Walk's centre dot and the name of the item under it (app/walk-overlay.tsx). */
+.viewport > .walk-reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+}
+.walk-reticle-dot {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.55);
+}
+.walk-reticle-label {
+  position: absolute;
+  top: 14px;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.walk-reticle-label:empty {
+  display: none;
+}
+/* Walk's touch controls: a stick bottom left, Fly and Portal bottom right. */
+.viewport > .walk-touch {
+  position: absolute;
+  inset: auto 0 16px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 16px;
+  pointer-events: none;
+  z-index: var(--z-canvas-marker);
+}
+.walk-touch-stick {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.25);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.5);
+  pointer-events: auto;
+  touch-action: none;
+}
+.walk-touch-knob {
+  position: absolute;
+  left: 35px;
+  top: 35px;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.8);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+  pointer-events: none;
+}
+.walk-touch-buttons {
+  display: flex;
+  gap: 12px;
+}
+.walk-touch-button {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 0.6);
+  background: rgb(0 0 0 / 0.35);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.walk-touch-button:active {
+  background: rgb(56 225 255 / 0.45);
+}
+/* The free-cursor hint follows the pointed-at item's name. */
+[data-testid="walk-target-name"] ~ .walk-free-hint {
+  display: none;
+}
+/*
+ * Text fields on touch. iOS zooms the page when a field under 16 px takes the focus and does not
+ * zoom back, so every field that raises the keyboard is 16 px. The rules are unlayered and last:
+ * they follow the Tailwind sizes of the shared inputs and the field rules above. The text note
+ * editor is left out: its size is the note's size on the sheet.
+ */
+@media (pointer: coarse) {
+  input:not(
+    [type="checkbox"],
+    [type="radio"],
+    [type="range"],
+    [type="color"],
+    [type="file"],
+    [type="button"],
+    [type="submit"],
+    [type="reset"],
+    [type="image"]
+  ),
+  textarea:not([data-text-editor]),
+  select {
+    font-size: 16px;
+  }
+  /*
+   * The badge editors keep their size on screen: laid out at 16 px, 1.6 times the box above, and
+   * scaled back by 0.625 (10 px / 16 px). The negative margins give the layout the drawn 92 px by
+   * 18 px box, so the badge, its buttons and the error below stay where they are.
+   */
+  .measurement-editor input,
+  .object-distance-editor input {
+    width: 147.2px;
+    max-width: 147.2px;
+    height: 28.8px;
+    min-height: 28.8px;
+    font-size: 16px;
+    line-height: 22.4px;
+    padding: 1.6px 6.4px;
+    border-width: 1.6px;
+    border-radius: 6.4px;
+    transform: scale(0.625);
+    transform-origin: 0 0;
+    margin: 0 -55.2px -10.8px 0;
+  }
+  .object-distance-editor input {
+    border-radius: 4.8px;
+  }
+}
+
+/*
+ * A `SimpleTooltip` cannot be hovered: the pointer reaches the row or button under it, closing or
+ *    not. Without this a pointer stopped under a closing bubble gets no hover or tooltip there.
+ */
+[data-radix-popper-content-wrapper]:has(> [data-pointer-through]) {
+  pointer-events: none;
+}
+
+/*
+ * A closing menu, popover or tooltip (its exit fade, `data-state="closed"`) takes no clicks: the
+ *    press reaches what is under it. The content ignores the pointer in its own classes
+ *    (`menuContentStyles` in `ui/components/menu-styles.ts`); its popper wrapper does here.
+ */
+[data-radix-popper-content-wrapper]:has(> [data-state="closed"]) {
+  pointer-events: none;
+}
+
+/*
+ * Begin. Controls revealed on hover are always shown on a device without hover: the row menus of
+ *    the object and view trees, a field row's clear button and a command row's actions. The tree
+ *    row's own grip, checkbox and action buttons do the same in `ui/components/tree-row.tsx`.
+ */
+@media (hover: none) {
+  [aria-haspopup="menu"][class~="group-hover/tree-row:opacity-100"],
+  [class~="group-hover/field-row:opacity-100"],
+  [class~="group-hover/cmd-item:opacity-100"] {
+    opacity: 1;
+  }
+  [aria-haspopup="menu"][class~="group-hover/tree-row:opacity-100"]:disabled {
+    opacity: 0.5;
+  }
+}
+/* End */
+/*
+ * Begin. Typed values in touch mode: the badge stays highlighted while the entry sheet
+ *    (`touch-numeric-input.css`) is open; its own input is unseen, for the sheet shows the value.
+ */
+.touch-value-entry {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.measurement-badge.editing {
+  border-color: #427fc5;
+  background: rgba(66, 127, 197, 0.18);
+  box-shadow: 0 0 0 2px rgba(66, 127, 197, 0.45);
+  cursor: default;
+}
+/* A badge is 18 px high: on a coarse pointer the tap area around it is 40 px. */
+@media (pointer: coarse) {
+  button.measurement-badge {
+    position: relative;
+  }
+  button.measurement-badge::after {
+    content: "";
+    position: absolute;
+    inset: -11px -6px;
+  }
+}
+/* A drag begun on a badge goes to the item under it: the browser must not take it as a scroll. */
+.measurement-helper,
+.measurement-helper .measurement-badge {
+  touch-action: none;
+}
+/* End */
+/*
+ * Begin. The cycle chip of a touch tap over several items ("1/3 ›"): a button at the tap point,
+ *    with the Tab hint chip's look at a size a finger can hit (its hit area is 44 px high).
+ */
+.tab-hint-chip-button {
+  position: absolute;
+  z-index: var(--z-canvas-annotation);
+  min-width: 44px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground);
+  font: 13px / 20px var(--font-sans);
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+  touch-action: manipulation;
+}
+.tab-hint-chip-button::after {
+  position: absolute;
+  inset: -6px 0;
+  content: "";
+}
+/* End */
+/*
+ * Begin. The invisible touch hit area around a drawn DOM grip (`SvgGrip`,
+ *    `TOUCH_POINTER.gripHitPx`): it takes the press, the drawn grip keeps its size.
+ */
+.grip-touch-hit {
+  fill: transparent;
+  stroke: none;
+  pointer-events: all;
+  cursor: move;
+}
+.section-marker-overlay.creating .grip-touch-hit,
+.section-marker-overlay.moving .grip-touch-hit {
+  pointer-events: none;
+}
+/* End */
+
+/* Slope marks of a floor or roof sketch session: the value on each sloped edge. */
+.slope-mark {
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: text;
+}
+.slope-mark-input {
+  width: auto;
+  outline: 2px solid var(--ring);
+}
+.slope-mark-input[aria-invalid="true"] {
+  outline-color: var(--destructive);
+}
+
+/*
+ * Scope boxes: dashed outlines with their names, an editing aid over the canvas
+ *    (`scope-box-layer.tsx`); outlines resolve through category graphics.
+ */
+.scope-box-hit {
+  stroke: transparent;
+  stroke-width: 12;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.scope-box-overlay.moving .scope-box-hit {
+  pointer-events: none;
+}
+.scope-box-name {
+  font-size: 11px;
+  font-family: inherit;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Browser selection belongs to editable text, never labels or canvas UI. */
+#root {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#root input,
+#root textarea,
+#root [contenteditable]:not([contenteditable="false"]),
+[data-slot="dialog-content"] input,
+[data-slot="dialog-content"] textarea,
+[data-slot="dialog-content"] [contenteditable]:not([contenteditable="false"]) {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+[data-slot="dialog-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="context-menu-content"] {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.touch-selection-actions {
+  /* Keep the trigger hittable when Radix makes the rest of the page inert. */
+  pointer-events: auto;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+/*
+ * Existing selection commands scroll within their share of the row, leaving touch and
+ *    session end actions visible even on a phone.
+ */
+html[data-pointer-kind="touch"] .editor-action-status-commands {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.touch-selection-actions button {
+  height: 28px;
+  min-width: 28px;
+}
+@media (pointer: coarse) {
+  .properties-panel button:not([role="checkbox"], [role="radio"], [role="switch"]),
+  .tools-panel button:not([role="checkbox"], [role="radio"], [role="switch"]),
+  [data-slot="dialog-content"] button:not([role="checkbox"], [role="radio"], [role="switch"]),
+  [data-slot="dropdown-menu-item"],
+  [data-slot="context-menu-item"],
+  [data-slot="select-item"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .properties-panel input:not([type="checkbox"], [type="radio"]),
+  .tools-panel input:not([type="checkbox"], [type="radio"]),
+  [data-slot="dialog-content"] input:not([type="checkbox"], [type="radio"]) {
+    min-height: 44px;
+  }
+  /* As high as the controls in it: a slim header (32 px) clips its field. */
+  .properties-panel [data-slot="panel-header"],
+  .tools-panel [data-slot="panel-header"] {
+    height: auto;
+    min-height: 48px;
+  }
+}
+
+.touch-candidate-picker {
+  position: absolute;
+  z-index: var(--z-control-toolbar);
+  max-width: min(300px, 80%);
+  transform: translateX(-12px);
+}
+.touch-candidate-picker .tab-hint-chip-button {
+  position: relative;
+  max-width: 100%;
+  min-height: 44px;
+  white-space: normal;
+}
+.touch-candidate-list {
+  display: flex;
+  flex-direction: column;
+  max-height: min(300px, 45vh);
+  overflow: auto;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.touch-candidate-list button {
+  min-height: 44px;
+  text-align: left;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+}
+.touch-candidate-list button:hover,
+.touch-candidate-list button:focus-visible {
+  background: var(--secondary);
+}
+.touch-candidate-list small {
+  color: var(--muted-foreground);
+}
+
+html[data-pointer-kind="touch"]
+  :is(.properties-panel, .tools-panel, [data-slot="dialog-content"])
+  button:not([role="checkbox"], [role="radio"], [role="switch"]),
+html[data-pointer-kind="touch"]
+  :is(
+    [data-slot="dropdown-menu-item"],
+    [data-slot="context-menu-item"],
+    [data-slot="select-item"]
+  ) {
+  min-height: 44px;
+  min-width: 44px;
+}
+html[data-pointer-kind="touch"]
+  :is(.properties-panel, .tools-panel, [data-slot="dialog-content"])
+  input:not([type="checkbox"], [type="radio"]) {
+  min-height: 44px;
+}
+/* Radix portals are outside #root; their semantic roles are shared by every menu. */
+body {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+[contenteditable]:not([contenteditable="false"]) {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+/* A command list directly in a dialog: its clear button stays out of the dialog's close button. */
+[data-slot="dialog-content"] [cmdk-input-wrapper]:not([data-radix-popper-content-wrapper] *) {
+  padding-inline-end: 2rem;
+}
+/* Search fields draw their own clear button (`SearchClearButton`). */
+input[type="search"]::-webkit-search-cancel-button {
+  display: none;
+}
+html[data-pointer-kind="touch"]
+  :is(
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="combobox"],
+    [role="dialog"] button:not([role="checkbox"], [role="radio"], [role="switch"]),
+    [role="dialog"] input:not([type="checkbox"], [type="radio"]),
+    [data-radix-popper-content-wrapper]
+      button:not([role="checkbox"], [role="radio"], [role="switch"])
+  ) {
+  min-height: 44px;
+  min-width: 44px;
+}
+@media (pointer: coarse) {
+  :is(
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="combobox"],
+    [role="dialog"] button:not([role="checkbox"], [role="radio"], [role="switch"]),
+    [role="dialog"] input:not([type="checkbox"], [type="radio"]),
+    [data-radix-popper-content-wrapper]
+      button:not([role="checkbox"], [role="radio"], [role="switch"])
+  ) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Keep the existing switch track and thumb geometry in touch mode. */
+html[data-pointer-kind="touch"] [role="switch"] {
+  position: relative;
+}
+html[data-pointer-kind="touch"] [role="switch"]::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+html[data-pointer-kind="touch"] .scene-toolbar {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+html[data-pointer-kind="touch"] .scene-toolbar .toolbar-group {
+  flex: none;
+}
+html[data-pointer-kind="touch"] .scene-toolbar button {
+  height: 28px;
+  min-width: 28px;
+}
+
+@media (pointer: coarse) {
+  /* Compact marks retain their visual size; their transparent targets and row slots are 44px. */
+  [role="checkbox"],
+  button[role="radio"]:not(.builder-radio-tab-item *) {
+    min-width: 0;
+    min-height: 0;
+  }
+  [role="checkbox"],
+  button[role="radio"]:not(.builder-radio-tab-item *, [class~="after:inset-0"]) {
+    position: relative;
+  }
+  [role="checkbox"]::after,
+  button[role="radio"]:not(.builder-radio-tab-item *, [class~="after:inset-0"])::after {
+    content: "";
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .group\/tree-row:has([role="checkbox"]),
+  .field-panel-row:has([role="checkbox"], [role="radio"]),
+  label:not(.builder-radio-tab-item):has(> [role="checkbox"], > [role="radio"]),
+  [role="radiogroup"] > div:has([role="radio"]) {
+    min-height: 44px;
+  }
+  .group\/tree-row > .relative:has([role="checkbox"]) {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+html[data-pointer-kind="touch"] [role="checkbox"],
+html[data-pointer-kind="touch"] button[role="radio"]:not(.builder-radio-tab-item *) {
+  min-width: 0;
+  min-height: 0;
+}
+html[data-pointer-kind="touch"] [role="checkbox"],
+html[data-pointer-kind="touch"]
+  button[role="radio"]:not(.builder-radio-tab-item *, [class~="after:inset-0"]) {
+  position: relative;
+}
+html[data-pointer-kind="touch"] [role="checkbox"]::after,
+html[data-pointer-kind="touch"]
+  button[role="radio"]:not(.builder-radio-tab-item *, [class~="after:inset-0"])::after {
+  content: "";
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+html[data-pointer-kind="touch"] .group\/tree-row:has([role="checkbox"]),
+html[data-pointer-kind="touch"] .field-panel-row:has([role="checkbox"], [role="radio"]),
+html[data-pointer-kind="touch"]
+  label:not(.builder-radio-tab-item):has(> [role="checkbox"], > [role="radio"]),
+html[data-pointer-kind="touch"] [role="radiogroup"] > div:has([role="radio"]) {
+  min-height: 44px;
+}
+html[data-pointer-kind="touch"] .group\/tree-row > .relative:has([role="checkbox"]) {
+  width: 44px;
+  height: 44px;
+}
+
+html[data-pointer-kind="touch"] .builder-radio-tab-item {
+  min-width: 44px;
+}
+html[data-pointer-kind="touch"] .builder-radio-tab-item > button[role="radio"] {
+  position: absolute;
+  top: 50%;
+  bottom: auto;
+  height: 44px;
+  transform: translateY(-50%);
+}
+@media (pointer: coarse) {
+  .builder-radio-tab-item {
+    min-width: 44px;
+  }
+  .builder-radio-tab-item > button[role="radio"] {
+    position: absolute;
+    top: 50%;
+    bottom: auto;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+}
+/*
+ * The logo as the way home: a button of its own before the switcher's trigger, which then shows the
+ *    app's name only and keeps the brand's width together with it.
+ */
+.app-home-link {
+  display: flex;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+}
+button.app-home-link {
+  cursor: pointer;
+}
+button.app-home-link:focus-visible {
+  outline: 1px solid var(--ring);
+  outline-offset: -1px;
+}
+.app-switcher[data-home-link] {
+  width: 150px;
+  margin-left: 0;
+}
+@media (max-width: 1100px) {
+  .app-switcher[data-home-link] {
+    width: auto;
+  }
+}
+
+/*
+ * Begin. The flip chip (`FlipArrow`): the on-canvas chip button with an arrow turned toward the
+ *    side it flips to. Its hit area reaches at least 14 px from the centre (28 px square); on a
+ *    coarse pointer 40 px, as the measurement badges.
+ */
+.flip-chip-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: var(--z-canvas-marker);
+}
+.flip-chip {
+  position: absolute;
+  width: 18px;
+  padding: 1px;
+  pointer-events: auto;
+}
+.flip-chip::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+.flip-chip-drawn,
+.flip-chip-drawn::after {
+  pointer-events: none;
+  cursor: default;
+}
+.flip-chip-arrow {
+  flex: none;
+}
+@media (pointer: coarse) {
+  .flip-chip::after {
+    inset: -11px;
+  }
+}
+/* End */

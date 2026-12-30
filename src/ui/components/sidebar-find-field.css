@@ -1,0 +1,44 @@
+/*
+ * A panel's search with hits to step through: on a phone and a tablet its finger-size buttons take
+ *    a line of their own under the text.
+ */
+html:is([data-device="phone"], [data-device="tablet"])
+header:has(> * > [data-sidebar-find-field] > [data-sidebar-find-tools]) {
+  height: auto;
+}
+html:is([data-device="phone"], [data-device="tablet"])
+  [data-sidebar-find-field]:has(> [data-sidebar-find-tools]) {
+  flex-wrap: wrap;
+  height: auto;
+
+  & > input {
+    flex: 1 0 calc(100% - 52px);
+    height: 44px;
+  }
+  /* The divider and Customize sections beside the empty field, on its line. */
+  &:has(> input:placeholder-shown) > input {
+    flex-basis: 0;
+  }
+  /* With text to find, the buttons for it; without, what follows them (Customize sections). */
+  &:has(> input:placeholder-shown) > [data-sidebar-find-tools],
+  &:not(:has(> input:placeholder-shown)) > [data-sidebar-find-tools] ~ * {
+    display: none;
+  }
+  & > [data-sidebar-find-tools] {
+    flex: 1 0 100%;
+    justify-content: flex-end;
+  }
+  & [data-sidebar-find-counter] {
+    flex: 1;
+  }
+  & [data-sidebar-find-counter] > span {
+    flex: 1;
+    padding-inline-start: 8px;
+    font-size: 13px;
+  }
+}
+/* A hit's text wraps there: cut to one line, the words found were the part cut off. */
+html:is([data-device="phone"], [data-device="tablet"]) [data-find-hit] .truncate {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

@@ -1,0 +1,220 @@
+diff --git a/dist/index.js b/dist/index.js
+index 3fef516c8d5679d16fe2e004e8d98ff24c0fb45b..4f372a5c1fa0234848639f7317d72debb2bc682c 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -51,6 +51,11 @@ var CONTEXT_UPDATE = "dismissableLayer.update";
+ var POINTER_DOWN_OUTSIDE = "dismissableLayer.pointerDownOutside";
+ var FOCUS_OUTSIDE = "dismissableLayer.focusOutside";
+ var originalBodyPointerEvents;
++var escapeHandledEvents = /* @__PURE__ */ new WeakSet();
++function highestOpenLayer(layers) {
++  const open = [...layers].filter((layer) => layer.getAttribute("data-state") !== "closed");
++  return open[open.length - 1];
++}
+ var DismissableLayerContext = React.createContext({
+   layers: /* @__PURE__ */ new Set(),
+   layersWithOutsidePointerEventsDisabled: /* @__PURE__ */ new Set(),
+@@ -89,6 +94,18 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
+     const isBodyPointerEventsDisabled = context.layersWithOutsidePointerEventsDisabled.size > 0;
+     const isPointerEventsEnabled = index >= highestLayerWithOutsidePointerEventsDisabledIndex;
+     const isDeferredPointerDownOutsideRef = React.useRef(false);
++    // Whether this layer was closing (its exit animation running, data-state="closed") when the
++    // current press began. Read in the capture phase, before the press's own handlers can reopen
++    // the layer (a press on its trigger during the fade).
++    const isClosingAtPointerDownRef = React.useRef(false);
++    React.useEffect(() => {
++      if (!node) return;
++      const handlePointerDownCapture = /* @__PURE__ */ __name(() => {
++        isClosingAtPointerDownRef.current = node.getAttribute("data-state") === "closed";
++      }, "handlePointerDownCapture");
++      ownerDocument.addEventListener("pointerdown", handlePointerDownCapture, { capture: true });
++      return () => ownerDocument.removeEventListener("pointerdown", handlePointerDownCapture, { capture: true });
++    }, [node, ownerDocument]);
+     const pointerDownOutside = usePointerDownOutside(
+       (event) => {
+         onPointerDownOutside?.(event);
+@@ -105,6 +122,11 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
+             if (!(target instanceof Node)) {
+               return false;
+             }
++            // A closing layer no longer dismisses on a press outside it: the press belongs to
++            // what is under it, such as the trigger that reopens it.
++            if (isClosingAtPointerDownRef.current) {
++              return false;
++            }
+             const isPointerDownOnBranch = [...context.branches].some(
+               (branch) => branch.contains(target)
+             );
+@@ -125,11 +147,17 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
+       onInteractOutside?.(event);
+       if (!event.defaultPrevented) onDismiss?.();
+     }, ownerDocument);
+-    const isHighestLayer = node ? index === layers.length - 1 : false;
+     const handleKeyDown = (0, import_react_use_callback_ref.useCallbackRef)((event) => {
+       if (event.key !== "Escape") {
+         return;
+       }
++      // Only the highest layer that is not closing takes Escape. A layer whose exit animation
++      // is running (Presence keeps it mounted with data-state="closed") lets Escape through to
++      // the open layer below it, or to the focused field or canvas when there is none.
++      if (escapeHandledEvents.has(event) || highestOpenLayer(context.layers) !== node) {
++        return;
++      }
++      escapeHandledEvents.add(event);
+       onEscapeKeyDown?.(event);
+       if (!event.defaultPrevented && onDismiss) {
+         event.preventDefault();
+@@ -137,12 +165,12 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
+       }
+     });
+     React.useEffect(() => {
+-      if (!isHighestLayer) {
++      if (!node) {
+         return;
+       }
+       ownerDocument.addEventListener("keydown", handleKeyDown, { capture: true });
+       return () => ownerDocument.removeEventListener("keydown", handleKeyDown, { capture: true });
+-    }, [ownerDocument, isHighestLayer, handleKeyDown]);
++    }, [ownerDocument, node, handleKeyDown]);
+     React.useEffect(() => {
+       if (!node) return;
+       if (disableOutsidePointerEvents) {
+@@ -235,6 +263,10 @@ function usePointerDownOutside(onPointerDownOutside, args) {
+     shouldHandlePointerDownOutside = IS_TRUE
+   } = args;
+   const handlePointerDownOutside = (0, import_react_use_callback_ref.useCallbackRef)(onPointerDownOutside);
++  // Read through a ref: a modal layer opening in this pointer down's own handlers (a menu's
++  // trigger) changes it, and re-running the effect would drop the document listener for this
++  // pointer down, leaving the React-tree flag set so the next pointer down outside is missed.
++  const shouldHandlePointerDownOutsideRef = (0, import_react_use_callback_ref.useCallbackRef)(shouldHandlePointerDownOutside);
+   const isPointerInsideReactTreeRef = React.useRef(false);
+   const isPointerDownOutsideRef = React.useRef(false);
+   const interceptedOutsideInteractionEventsRef = React.useRef(/* @__PURE__ */ new Map());
+@@ -292,7 +324,7 @@ function usePointerDownOutside(onPointerDownOutside, args) {
+         };
+         var handleAndDispatchPointerDownOutsideEvent = handleAndDispatchPointerDownOutsideEvent2;
+         __name(handleAndDispatchPointerDownOutsideEvent2, "handleAndDispatchPointerDownOutsideEvent");
+-        if (!shouldHandlePointerDownOutside(event.target)) {
++        if (!shouldHandlePointerDownOutsideRef(event.target)) {
+           ownerDocument.removeEventListener("click", handleClickRef.current);
+           resetOutsideInteraction();
+           isPointerInsideReactTreeRef.current = false;
+@@ -345,7 +377,7 @@ function usePointerDownOutside(onPointerDownOutside, args) {
+     deferPointerDownOutside,
+     isDeferredPointerDownOutsideRef,
+     dismissableSurfaces,
+-    shouldHandlePointerDownOutside
++    shouldHandlePointerDownOutsideRef
+   ]);
+   return {
+     // ensures we check React component tree (not just DOM tree)
+diff --git a/dist/index.mjs b/dist/index.mjs
+index b30bb957ec4911a88217d130af18fa7ca290c408..2f8fbbe7771ea252f7f27b921b8e82d94351868e 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -13,6 +13,11 @@ var CONTEXT_UPDATE = "dismissableLayer.update";
+ var POINTER_DOWN_OUTSIDE = "dismissableLayer.pointerDownOutside";
+ var FOCUS_OUTSIDE = "dismissableLayer.focusOutside";
+ var originalBodyPointerEvents;
++var escapeHandledEvents = /* @__PURE__ */ new WeakSet();
++function highestOpenLayer(layers) {
++  const open = [...layers].filter((layer) => layer.getAttribute("data-state") !== "closed");
++  return open[open.length - 1];
++}
+ var DismissableLayerContext = React.createContext({
+   layers: /* @__PURE__ */ new Set(),
+   layersWithOutsidePointerEventsDisabled: /* @__PURE__ */ new Set(),
+@@ -51,6 +56,18 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
+     const isBodyPointerEventsDisabled = context.layersWithOutsidePointerEventsDisabled.size > 0;
+     const isPointerEventsEnabled = index >= highestLayerWithOutsidePointerEventsDisabledIndex;
+     const isDeferredPointerDownOutsideRef = React.useRef(false);
++    // Whether this layer was closing (its exit animation running, data-state="closed") when the
++    // current press began. Read in the capture phase, before the press's own handlers can reopen
++    // the layer (a press on its trigger during the fade).
++    const isClosingAtPointerDownRef = React.useRef(false);
++    React.useEffect(() => {
++      if (!node) return;
++      const handlePointerDownCapture = /* @__PURE__ */ __name(() => {
++        isClosingAtPointerDownRef.current = node.getAttribute("data-state") === "closed";
++      }, "handlePointerDownCapture");
++      ownerDocument.addEventListener("pointerdown", handlePointerDownCapture, { capture: true });
++      return () => ownerDocument.removeEventListener("pointerdown", handlePointerDownCapture, { capture: true });
++    }, [node, ownerDocument]);
+     const pointerDownOutside = usePointerDownOutside(
+       (event) => {
+         onPointerDownOutside?.(event);
+@@ -67,6 +84,11 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
+             if (!(target instanceof Node)) {
+               return false;
+             }
++            // A closing layer no longer dismisses on a press outside it: the press belongs to
++            // what is under it, such as the trigger that reopens it.
++            if (isClosingAtPointerDownRef.current) {
++              return false;
++            }
+             const isPointerDownOnBranch = [...context.branches].some(
+               (branch) => branch.contains(target)
+             );
+@@ -87,11 +109,17 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
+       onInteractOutside?.(event);
+       if (!event.defaultPrevented) onDismiss?.();
+     }, ownerDocument);
+-    const isHighestLayer = node ? index === layers.length - 1 : false;
+     const handleKeyDown = useCallbackRef((event) => {
+       if (event.key !== "Escape") {
+         return;
+       }
++      // Only the highest layer that is not closing takes Escape. A layer whose exit animation
++      // is running (Presence keeps it mounted with data-state="closed") lets Escape through to
++      // the open layer below it, or to the focused field or canvas when there is none.
++      if (escapeHandledEvents.has(event) || highestOpenLayer(context.layers) !== node) {
++        return;
++      }
++      escapeHandledEvents.add(event);
+       onEscapeKeyDown?.(event);
+       if (!event.defaultPrevented && onDismiss) {
+         event.preventDefault();
+@@ -99,12 +127,12 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
+       }
+     });
+     React.useEffect(() => {
+-      if (!isHighestLayer) {
++      if (!node) {
+         return;
+       }
+       ownerDocument.addEventListener("keydown", handleKeyDown, { capture: true });
+       return () => ownerDocument.removeEventListener("keydown", handleKeyDown, { capture: true });
+-    }, [ownerDocument, isHighestLayer, handleKeyDown]);
++    }, [ownerDocument, node, handleKeyDown]);
+     React.useEffect(() => {
+       if (!node) return;
+       if (disableOutsidePointerEvents) {
+@@ -197,6 +225,10 @@ function usePointerDownOutside(onPointerDownOutside, args) {
+     shouldHandlePointerDownOutside = IS_TRUE
+   } = args;
+   const handlePointerDownOutside = useCallbackRef(onPointerDownOutside);
++  // Read through a ref: a modal layer opening in this pointer down's own handlers (a menu's
++  // trigger) changes it, and re-running the effect would drop the document listener for this
++  // pointer down, leaving the React-tree flag set so the next pointer down outside is missed.
++  const shouldHandlePointerDownOutsideRef = useCallbackRef(shouldHandlePointerDownOutside);
+   const isPointerInsideReactTreeRef = React.useRef(false);
+   const isPointerDownOutsideRef = React.useRef(false);
+   const interceptedOutsideInteractionEventsRef = React.useRef(/* @__PURE__ */ new Map());
+@@ -254,7 +286,7 @@ function usePointerDownOutside(onPointerDownOutside, args) {
+         };
+         var handleAndDispatchPointerDownOutsideEvent = handleAndDispatchPointerDownOutsideEvent2;
+         __name(handleAndDispatchPointerDownOutsideEvent2, "handleAndDispatchPointerDownOutsideEvent");
+-        if (!shouldHandlePointerDownOutside(event.target)) {
++        if (!shouldHandlePointerDownOutsideRef(event.target)) {
+           ownerDocument.removeEventListener("click", handleClickRef.current);
+           resetOutsideInteraction();
+           isPointerInsideReactTreeRef.current = false;
+@@ -307,7 +339,7 @@ function usePointerDownOutside(onPointerDownOutside, args) {
+     deferPointerDownOutside,
+     isDeferredPointerDownOutsideRef,
+     dismissableSurfaces,
+-    shouldHandlePointerDownOutside
++    shouldHandlePointerDownOutsideRef
+   ]);
+   return {
+     // ensures we check React component tree (not just DOM tree)

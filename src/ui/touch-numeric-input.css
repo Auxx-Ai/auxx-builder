@@ -1,0 +1,243 @@
+/*
+ * The entry sheet of a typed value in touch mode: one value line, the keys and one row of actions.
+ *    The drawing behind it stays as it is; a tap beside it closes.
+ */
+.touch-numeric-backdrop {
+  position: fixed;
+  inset: 0 0 var(--keyboard-inset, 0px);
+  z-index: 10000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  touch-action: pan-y;
+}
+.touch-numeric-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 95dvh;
+  overflow: auto;
+  padding: 8px max(10px, var(--safe-right)) max(10px, var(--safe-bottom))
+    max(10px, var(--safe-left));
+  border-top: 1px solid var(--border);
+  border-radius: 14px 14px 0 0;
+  color: var(--foreground);
+  background: var(--background, white);
+  box-shadow: 0 -4px 24px rgb(0 0 0 / 0.16);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.touch-numeric-sheet .touch-numeric-value {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.touch-numeric-name {
+  flex: 0 1 auto;
+  max-width: 45%;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.touch-numeric-sheet .touch-numeric-value input {
+  margin: 0;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border, #bbb);
+  border-radius: 8px;
+  background: transparent;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: right;
+}
+.touch-numeric-value input:focus {
+  border-color: #427fc5;
+  outline: 1px solid #427fc5;
+  outline-offset: -1px;
+}
+.touch-numeric-sheet [role="alert"] {
+  margin: 0;
+  color: var(--destructive, #b3261e);
+  font-size: 13px;
+}
+.touch-numeric-actions {
+  display: flex;
+  gap: 6px;
+}
+.touch-numeric-actions button {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 8px;
+  background: var(--muted, #eee);
+  font-size: 15px;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+.touch-numeric-actions .touch-numeric-icon {
+  flex: 0 0 48px;
+}
+.touch-numeric-actions .touch-numeric-confirm {
+  flex-grow: 1.4;
+  color: rgb(var(--good-700));
+  background: rgb(var(--good-500) / 0.16);
+}
+.length-keypad {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-areas:
+    "k7 k8 k9 foot back"
+    "k4 k5 k6 inch slash"
+    "k1 k2 k3 minus space"
+    "k0 k0 point mm mm";
+  gap: 6px;
+  touch-action: manipulation;
+}
+.length-keypad[data-length-keypad="angle"] {
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-areas:
+    "k7 k8 k9 back"
+    "k4 k5 k6 back"
+    "k1 k2 k3 minus"
+    "k0 k0 point minus";
+}
+.length-keypad[data-length-keypad="slope"] {
+  grid-template-areas:
+    "k7 k8 k9 colon back"
+    "k4 k5 k6 percent slash"
+    "k1 k2 k3 minus space"
+    "k0 k0 point degree degree";
+}
+.length-keypad[data-length-keypad="scale"] {
+  grid-template-areas:
+    "k7 k8 k9 foot back"
+    "k4 k5 k6 inch slash"
+    "k1 k2 k3 minus space"
+    "k0 k0 point colon equal";
+}
+.length-keypad-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 19px;
+  line-height: 1;
+}
+.length-keypad-key:active:not(:disabled) {
+  background: var(--action-bar-active);
+}
+.length-keypad-key:disabled {
+  opacity: 0.35;
+}
+.length-keypad-key[data-keypad-key="0"] {
+  grid-area: k0;
+}
+.length-keypad-key[data-keypad-key="1"] {
+  grid-area: k1;
+}
+.length-keypad-key[data-keypad-key="2"] {
+  grid-area: k2;
+}
+.length-keypad-key[data-keypad-key="3"] {
+  grid-area: k3;
+}
+.length-keypad-key[data-keypad-key="4"] {
+  grid-area: k4;
+}
+.length-keypad-key[data-keypad-key="5"] {
+  grid-area: k5;
+}
+.length-keypad-key[data-keypad-key="6"] {
+  grid-area: k6;
+}
+.length-keypad-key[data-keypad-key="7"] {
+  grid-area: k7;
+}
+.length-keypad-key[data-keypad-key="8"] {
+  grid-area: k8;
+}
+.length-keypad-key[data-keypad-key="9"] {
+  grid-area: k9;
+}
+.length-keypad-key[data-keypad-key="backspace"] {
+  grid-area: back;
+}
+.length-keypad-key[data-keypad-key="foot"] {
+  grid-area: foot;
+}
+.length-keypad-key[data-keypad-key="inch"] {
+  grid-area: inch;
+}
+.length-keypad-key[data-keypad-key="slash"] {
+  grid-area: slash;
+}
+.length-keypad-key[data-keypad-key="point"] {
+  grid-area: point;
+}
+.length-keypad-key[data-keypad-key="minus"] {
+  grid-area: minus;
+}
+.length-keypad-key[data-keypad-key="space"] {
+  grid-area: space;
+}
+.length-keypad-key[data-keypad-key="mm"] {
+  grid-area: mm;
+}
+.length-keypad-key[data-keypad-key="colon"] {
+  grid-area: colon;
+}
+.length-keypad-key[data-keypad-key="equal"] {
+  grid-area: equal;
+}
+.length-keypad-key[data-keypad-key="percent"] {
+  grid-area: percent;
+}
+.length-keypad-key[data-keypad-key="degree"] {
+  grid-area: degree;
+}
+.length-keypad-key:is([data-keypad-key="space"], [data-keypad-key="mm"]) {
+  font-size: 14px;
+  font-weight: 600;
+}
+/* A phone on its side and a tablet: a small card at the edge away from the field. */
+@media (min-width: 640px) {
+  .touch-numeric-backdrop {
+    padding: 0 max(12px, var(--safe-right)) max(12px, var(--safe-bottom))
+      max(12px, var(--safe-left));
+  }
+  .touch-numeric-backdrop[data-side="left"] {
+    justify-content: flex-start;
+  }
+  .touch-numeric-backdrop[data-side="right"] {
+    justify-content: flex-end;
+  }
+  .touch-numeric-sheet {
+    width: 320px;
+    max-height: calc(100% - 12px);
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 6px 28px rgb(0 0 0 / 0.22);
+  }
+}
+@media (max-height: 700px) {
+  .length-keypad-key,
+  .touch-numeric-actions button {
+    min-height: 40px;
+  }
+}

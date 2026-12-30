@@ -1,0 +1,108 @@
+/*
+ * Gallery pictures of the Tier 2 rollout, Builder Inspector (G2-A) (tier2-inspector.tsx). Theme colors only:
+ *    the choice a tile names in the accent, the rest in the foreground and muted colors.
+ */
+
+/* Doors: the wall's drawn direction muted; the leaf, its swing and the hinge in the accent. */
+.gp-t2i-axis {
+  stroke: var(--muted-foreground);
+  stroke-width: 0.75;
+  stroke-linecap: round;
+  fill: none;
+}
+.gp-t2i-axis-point {
+  fill: var(--muted-foreground);
+}
+.gp-t2i-leaf {
+  fill: color-mix(in oklab, var(--action-bar-accent) 40%, var(--background));
+  stroke: var(--action-bar-accent);
+  stroke-width: 1;
+}
+.gp-t2i-swing {
+  stroke: var(--action-bar-accent);
+  stroke-width: 0.75;
+  stroke-dasharray: 2 1.5;
+  fill: none;
+}
+.gp-t2i-swept {
+  fill: color-mix(in oklab, var(--action-bar-accent) 18%, transparent);
+}
+.gp-t2i-hinge {
+  fill: var(--action-bar-accent);
+}
+.gp-t2i-pin {
+  fill: var(--action-bar-accent);
+  stroke: var(--background);
+  stroke-width: 1;
+}
+
+/* A chosen part (landings, the copies counted) filled and edged in the accent. */
+.gp-t2i-chosen {
+  fill: color-mix(in oklab, var(--action-bar-accent) 34%, var(--background));
+  stroke: var(--action-bar-accent);
+  stroke-width: 1;
+}
+.gp-t2i-tick {
+  stroke: var(--action-bar-accent);
+  stroke-width: 0.75;
+  fill: none;
+}
+
+/* Dimensions: the length in the foreground, the chosen measure in the accent, a limit dashed. */
+.gp-t2i-dim {
+  stroke: var(--foreground);
+  stroke-width: 0.6;
+  fill: none;
+}
+.gp-t2i-dim-accent {
+  stroke: var(--action-bar-accent);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  fill: none;
+}
+.gp-t2i-dim-limit {
+  stroke: var(--muted-foreground);
+  stroke-width: 0.75;
+  stroke-dasharray: 2 1.5;
+  fill: none;
+}
+
+/* Spot elevations: the mark and its leader in the accent, the value a muted bar. */
+.gp-t2i-mark {
+  fill: var(--action-bar-accent);
+  stroke: var(--action-bar-accent);
+  stroke-width: 0.75;
+}
+.gp-t2i-mark-line {
+  stroke: var(--action-bar-accent);
+  stroke-width: 1;
+}
+.gp-t2i-value {
+  fill: color-mix(in oklab, var(--muted-foreground) 70%, var(--background));
+}
+
+/* Fractions: digits as strokes, the whole number in the foreground, the fraction in the accent. */
+.gp-t2i-digit,
+.gp-t2i-fraction,
+.gp-t2i-fraction-inline,
+.gp-t2i-stroke {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.gp-t2i-digit {
+  stroke: var(--foreground);
+  stroke-width: 2.75;
+}
+.gp-t2i-stroke {
+  stroke: var(--foreground);
+  stroke-width: 1.5;
+}
+.gp-t2i-fraction {
+  stroke: var(--action-bar-accent);
+  stroke-width: 1.75;
+}
+.gp-t2i-fraction-inline {
+  stroke: var(--action-bar-accent);
+  stroke-width: 2.5;
+}

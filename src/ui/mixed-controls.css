@@ -1,0 +1,89 @@
+/*
+ * The compact (action bar) size of the mixed-capable controls (mixed-controls.tsx, LengthInput
+ *    `compact`): `ActionBarField` sizes inputs and comboboxes; these rules give every bar field the
+ *    look of the bar's own inputs (Offset's Distance): a bordered 24 px box on the bar's field
+ *    tokens with its text centred, instead of the inspector's transparent padded rows, and place
+ *    the error.
+ */
+.action-bar-field {
+  position: relative;
+}
+.action-bar-field > button:not([role="checkbox"], [role="switch"]),
+.action-bar-field > .builder-field-input,
+.action-bar-field > output,
+.editor-action-status [data-type-select] {
+  box-sizing: border-box;
+  width: var(--action-bar-field-width, 240px);
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid rgb(var(--action-bar-field-border));
+  border-radius: 8px;
+  background: rgb(var(--action-bar-field));
+  color: var(--foreground);
+  font-size: 12px;
+  line-height: 22px;
+  box-shadow: none;
+}
+.action-bar-field > button:not([role="checkbox"], [role="switch"]),
+.action-bar-field > output,
+.editor-action-status [data-type-select] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.action-bar-field > .builder-field-input:focus-visible,
+.action-bar-field > button:not([role="checkbox"], [role="switch"]):focus-visible,
+.editor-action-status [data-type-select]:focus-visible {
+  border-color: rgb(var(--action-bar-field-focus));
+  outline: none;
+  box-shadow: none;
+}
+/*
+ * The number field's steppers sit flush against the right border, as in the Inspector: its
+ *    right padding would inset them 8 px. Without steppers (disabled) the padding stays.
+ */
+.action-bar-field > .builder-field-input[data-steppers] {
+  padding-right: 0;
+}
+/* The steppers' hover and press in the bar's amber, not the shared field's grey. */
+.action-bar-field > .builder-field-input[data-steppers] button:not(:disabled):hover {
+  background: var(--action-bar-hover);
+  color: var(--action-bar-ink);
+}
+.action-bar-field > .builder-field-input[data-steppers] button:not(:disabled):active {
+  background: var(--action-bar-pressed);
+  color: var(--action-bar-ink);
+}
+.action-bar-field > .builder-field-input input {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  line-height: 22px;
+}
+/*
+ * `ActionBarField` is a <label>: the app's `label input, label select { margin-top: 5px }` would
+ *    push every bar input and select down, off the row's centre line.
+ */
+.action-bar-field input,
+.action-bar-field select,
+.action-bar-field > .builder-field-input,
+.action-bar-field > button,
+.action-bar-field > output,
+.editor-action-status [data-type-select] {
+  margin: 0;
+}
+.action-bar-field > [role="switch"] {
+  margin: 0 2px;
+}
+.action-bar-field-error {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 1;
+  width: 220px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: var(--background);
+  color: var(--destructive);
+  white-space: normal;
+}

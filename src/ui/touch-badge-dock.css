@@ -1,0 +1,182 @@
+/*
+ * A running tool's typed values with a touch pointer: chips at the canvas's top edge, where no
+ *    finger places a point.
+ */
+.touch-badge-dock {
+  position: absolute;
+  z-index: var(--z-control-status, 13);
+  top: calc(var(--editor-viewport-top, 0px) + var(--editor-action-bar-height, 0px) + 12px);
+  left: 8px;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* The view cube has the other corner. */
+  max-width: calc(100% - 116px);
+  pointer-events: none;
+}
+.touch-badge-dock:empty {
+  display: none;
+}
+.touch-badge-dock > .measurement-helper {
+  flex: none;
+  position: relative;
+  inset: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transform: none;
+  pointer-events: auto;
+}
+.touch-badge-dock .measurement-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  min-width: 44px;
+  padding: 0 12px;
+  border-radius: 18px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.16);
+  touch-action: pan-x;
+}
+.touch-badge-dock .measurement-badge::after {
+  inset: -4px 0;
+}
+.touch-badge-dock-name {
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+/*
+ * The axis chip (XY, X, Y, Z, 3D) under the strip, at a size a finger can hit: beside the last point
+ *    it would take the next one.
+ */
+html[data-pointer-kind="touch"] .measurement-helper.move-axis-chip {
+  z-index: var(--z-control-status, 13);
+  top: calc(
+    var(--editor-viewport-top, 0px) +
+    var(--editor-action-bar-height, 0px) +
+    56px
+  ) !important;
+  left: 8px !important;
+  height: 40px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgb(240 243 248 / 0.92);
+  transform: none;
+}
+html[data-pointer-kind="touch"] .move-axis-chip .move-axis-option {
+  min-width: 40px !important;
+  height: 32px;
+  font-size: 13px;
+}
+html[data-pointer-kind="touch"] .move-axis-chip .move-axis-fill {
+  top: 3px;
+  bottom: 3px;
+  border-radius: 7px;
+}
+/* The chip is the axis choice there: the action bar does not offer it a second time. */
+html[data-pointer-kind="touch"]
+  .workspace-tile-surface:has(.move-axis-chip)
+  .editor-action-status
+  :is([data-insertion-axis], [data-axis]) {
+  display: none;
+}
+/*
+ * Where there is width, values and axis stand on one line: the chip at its right end, beside the
+ *    view cube.
+ */
+@media (min-width: 700px) {
+  html[data-pointer-kind="touch"] .measurement-helper.move-axis-chip {
+    top: calc(
+      var(--editor-viewport-top, 0px) +
+      var(--editor-action-bar-height, 0px) +
+      10px
+    ) !important;
+    right: 112px;
+    left: auto !important;
+  }
+  .touch-badge-dock:has(~ .move-axis-chip),
+  .move-axis-chip ~ .touch-badge-dock {
+    max-width: calc(100% - 340px);
+  }
+  html[data-device="tablet"] .measurement-helper.move-axis-chip {
+    right: 168px;
+  }
+  html[data-device="tablet"] .touch-badge-dock:has(~ .move-axis-chip),
+  html[data-device="tablet"] .move-axis-chip ~ .touch-badge-dock {
+    max-width: calc(100% - 396px);
+  }
+}
+/* A narrow tile beside another has no width for one line, whatever the window's. */
+html[data-device="tablet"][data-pointer-kind="touch"] .workspace-tile-surface {
+  container: badge-tile / inline-size;
+}
+@container badge-tile (max-width: 699px) {
+  html[data-device="tablet"][data-pointer-kind="touch"] .measurement-helper.move-axis-chip {
+    top: calc(
+      var(--editor-viewport-top, 0px) +
+      var(--editor-action-bar-height, 0px) +
+      56px
+    ) !important;
+    right: auto;
+    left: 8px !important;
+  }
+  html[data-device="tablet"] .touch-badge-dock:has(~ .move-axis-chip),
+  html[data-device="tablet"] .move-axis-chip ~ .touch-badge-dock {
+    max-width: calc(100% - 172px);
+  }
+}
+/* A phone on its side: clear of the canvas toolbar's column at the left edge. */
+@media (orientation: landscape) {
+  html[data-device="phone"] .touch-badge-dock {
+    left: 64px;
+    max-width: calc(100% - 172px);
+  }
+  html[data-device="phone"] .touch-badge-dock:has(~ .move-axis-chip),
+  html[data-device="phone"] .move-axis-chip ~ .touch-badge-dock {
+    max-width: calc(100% - 396px);
+  }
+}
+/* The loupe says the same values beside the finger, and may stand here. */
+[data-touch-aiming="true"] > .touch-badge-dock,
+[data-touch-aiming="true"] .move-axis-chip {
+  visibility: hidden;
+}
+/* On the drawing: temporary dimensions and the grips' values, readable on a phone. */
+html[data-pointer-kind="touch"] .measurement-badge:not(.touch-badge-dock *) {
+  font-size: 13px;
+  line-height: 18px;
+  min-height: 24px;
+  height: 24px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgb(240 243 248 / 0.92);
+}
+html[data-pointer-kind="touch"] .measurement-badge.connector-label:not(.touch-badge-dock *) {
+  font-size: 11px;
+  line-height: 14px;
+  min-height: 18px;
+  height: 18px;
+  padding: 0 4px;
+}
+/* A message stands under the typed values and the axis chip, not behind them. */
+html[data-pointer-kind="touch"] .viewport:has(.touch-badge-dock:not(:empty)) > .editor-feedback {
+  top: calc(104px + var(--editor-action-bar-height, 0px));
+}
+/* A tool picks points: a finger reaches the item under the selection's values. */
+html[data-pointer-kind="touch"]
+  .viewport[data-touch-picks]
+  > .measurement-helper:is(.dimension, .helper) {
+  opacity: 0.5;
+}
+html[data-pointer-kind="touch"]
+  .viewport[data-touch-picks]
+  > .measurement-helper:is(.dimension, .helper),
+html[data-pointer-kind="touch"]
+  .viewport[data-touch-picks]
+  > .measurement-helper:is(.dimension, .helper)
+  * {
+  pointer-events: none;
+}

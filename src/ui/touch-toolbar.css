@@ -1,0 +1,132 @@
+/*
+ * The scene toolbar on a phone and a tablet: one row of 44 px buttons with only what drawing needs,
+ *    never scrolled.
+ */
+html[data-device="phone"] .scene-toolbar.touch-scene-toolbar,
+html[data-device="tablet"] .scene-toolbar.touch-scene-toolbar {
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow: visible;
+  pointer-events: none;
+  & .toolbar-group {
+    gap: 0;
+    padding: 0;
+    border-radius: 12px;
+  }
+  & button {
+    height: 44px;
+    min-width: 44px;
+    padding: 0;
+    border-radius: 11px;
+  }
+  & button svg {
+    width: 20px;
+    height: 20px;
+  }
+  & .snap-angle-chip {
+    justify-content: center;
+    font-size: 13px;
+  }
+  & .command-line-button {
+    justify-content: center;
+  }
+  & .selection-options-dot {
+    top: 8px;
+    right: 8px;
+  }
+  & .selection-options-dot[data-dot="filled"] + [data-dot="hollow"] {
+    right: 16px;
+  }
+  & kbd {
+    display: none;
+  }
+}
+/*
+ * On a phone the toolbar stands on the action bar, or on the canvas's bottom edge. The status bar
+ *    under a tablet's canvas has its own height (`.scene-toolbar`).
+ */
+html[data-device="phone"] .scene-toolbar {
+  bottom: calc(8px + var(--phone-action-bar-height, 0px) + var(--phone-toolbar-inset, 0px));
+}
+/* The held modifiers belong to a keyboard. */
+html[data-device="phone"] .scene-toolbar .snap-held {
+  display: none;
+}
+@media (orientation: landscape) {
+  /* On its side: a column at the left edge, so the canvas keeps its height. */
+  html[data-device="phone"] .scene-toolbar.touch-scene-toolbar {
+    flex-direction: column;
+    right: auto;
+    left: 8px;
+    bottom: 8px;
+    & .toolbar-group {
+      flex-direction: column;
+    }
+    & button {
+      height: 40px;
+    }
+  }
+}
+
+.display-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+.display-controls-styles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.display-controls-styles button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 6px 2px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 11px;
+  line-height: 13px;
+  text-align: center;
+}
+.display-controls-styles button svg {
+  width: 20px;
+  height: 20px;
+}
+.display-controls-styles button[aria-pressed="true"] {
+  border-color: var(--info);
+  background: var(--severity-info-bg);
+  color: var(--severity-info-fg);
+}
+.display-controls-styles button:disabled {
+  opacity: 0.5;
+}
+.display-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+.display-controls-row .toolbar-group {
+  gap: 4px;
+}
+.display-controls-row button {
+  height: 40px;
+  padding-inline: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+}
+/* On its side the toolbar is a column at the edge, so toasts stand lower. */
+@media (orientation: landscape) {
+  html[data-device="phone"] {
+    --phone-toast-inset: 8px;
+  }
+}

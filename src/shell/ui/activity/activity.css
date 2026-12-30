@@ -1,0 +1,68 @@
+/*
+ * The activity indicator. Every surface overlays space that already exists: nothing here reserves,
+ * inserts or resizes anything, shown or hidden.
+ */
+
+/*
+ * A: the ribbon row's bottom edge. The row is the bar's containing block (it has no other
+ *    positioned child that depends on an outer one: the collapsed ribbon's overlay sits in the panel).
+ */
+.activity-host {
+  position: relative;
+}
+.activity-ribbon-bar {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* C: the status bar's slot keeps one width, empty or not. */
+.activity-slot {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  width: 200px;
+}
+.activity-slot > .status-bar-item {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+}
+.activity-slot-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.activity-slot-count {
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+/* B: a view tile's top edge, and a chip over the canvas's corner. The tile is absolute already. */
+.activity-tile-bar {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+.activity-tile-chip {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 20;
+  pointer-events: none;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}

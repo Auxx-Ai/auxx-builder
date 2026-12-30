@@ -1,0 +1,162 @@
+/* The first visit's motion. All of it stands still with reduced motion. */
+[data-first-visit] :is(button, input):focus-visible,
+[data-home-page] button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.first-visit-rise > span {
+  animation: first-visit-rise 520ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.first-visit-rise > span:nth-child(2) {
+  animation-delay: 90ms;
+}
+@keyframes first-visit-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+.first-visit-turn {
+  transform-origin: left;
+  animation: first-visit-turn var(--turn) linear both;
+}
+@keyframes first-visit-turn {
+  from {
+    transform: scaleX(0);
+  }
+}
+.first-visit-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: first-visit-pop 420ms cubic-bezier(0.3, 1.8, 0.5, 1) both;
+}
+@keyframes first-visit-pop {
+  from {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+/* The hint: a hand boxes one light, waits, and starts again. */
+.first-visit-hint-box {
+  transform-box: fill-box;
+  transform-origin: top left;
+  animation: first-visit-hint-box 3.2s ease-in-out infinite;
+}
+.first-visit-hint-hand {
+  animation: first-visit-hint-hand 3.2s ease-in-out infinite;
+}
+@keyframes first-visit-hint-box {
+  0%,
+  18% {
+    transform: scale(0);
+    opacity: 1;
+  }
+  55%,
+  85% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+@keyframes first-visit-hint-hand {
+  0%,
+  18% {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  55%,
+  85% {
+    transform: translate(58px, 38px);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(58px, 38px);
+    opacity: 0;
+  }
+}
+/* Follow one number (H25): the four cards light up in turn, `--k` theirs. At rest all are lit. */
+.first-visit-steps {
+  --beat: 1.9s;
+}
+.first-visit-follow,
+.first-visit-follow-mark,
+.first-visit-follow-line {
+  animation: first-visit-follow calc(4 * var(--beat)) ease-in-out calc(var(--k) * var(--beat))
+    infinite backwards;
+}
+.first-visit-follow-mark {
+  animation-name: first-visit-follow-mark;
+}
+.first-visit-follow-line {
+  transform-origin: top;
+  animation-name: first-visit-follow-line;
+}
+.first-visit-steps[data-paused] * {
+  animation-play-state: paused;
+}
+.first-visit-steps[data-still] * {
+  animation: none;
+}
+@keyframes first-visit-follow {
+  0%,
+  36%,
+  100% {
+    border-color: rgb(255 255 255 / 0.15);
+    background-color: rgb(255 255 255 / 0.07);
+  }
+  6%,
+  27% {
+    border-color: rgb(255 255 255 / 0.55);
+    background-color: rgb(255 255 255 / 0.22);
+  }
+}
+@keyframes first-visit-follow-mark {
+  0%,
+  36%,
+  100% {
+    transform: none;
+    background-color: rgb(255 255 255 / 0.7);
+  }
+  6% {
+    transform: scale(1.18);
+    background-color: #fff;
+  }
+  12%,
+  27% {
+    transform: none;
+    background-color: #fff;
+  }
+}
+@keyframes first-visit-follow-line {
+  0%,
+  9% {
+    transform: scaleY(0);
+    opacity: 0.9;
+  }
+  25%,
+  29% {
+    transform: none;
+    opacity: 0.9;
+  }
+  40%,
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .first-visit-rise > span,
+  .first-visit-turn,
+  .first-visit-pop,
+  .first-visit-hint-box,
+  .first-visit-hint-hand,
+  .first-visit-steps * {
+    animation: none;
+  }
+  .first-visit-hint-hand {
+    transform: translate(58px, 38px);
+  }
+}

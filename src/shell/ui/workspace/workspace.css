@@ -1,0 +1,491 @@
+.workspace-layout {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--background);
+}
+.workspace-tile {
+  /* Absolute layout owns spacing; the app section stack must not offset later tiles. */
+  margin: 0;
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.workspace-tile[data-active] {
+  border-color: var(--info);
+}
+.workspace-tile-header {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: 28px;
+  background: color-mix(in oklab, var(--muted), black 4%);
+  /* As the line on a sidebar list scrolled from its top (`SCROLL_SHADOW` in split-sections). */
+  border-bottom: 1px solid rgb(0 0 0 / 0.1);
+  gap: 2px;
+  padding: 0 3px 0 0;
+}
+/* The tab strip is a `ToolbarScroll` (`.toolbar-scroll`): no scrollbar, chevrons over its ends. */
+.toolbar-scroll.workspace-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.toolbar-scroll-content.workspace-tabs-content {
+  align-self: stretch;
+  align-items: stretch;
+  gap: 0;
+}
+.workspace-tablist {
+  display: flex;
+  align-self: stretch;
+  align-items: stretch;
+}
+/*
+ * On the header's own fill, the button centred: a tile in the panel's top corner rounds with it
+ *    (`styles.css`), and a button flush with the strip's end would lose its hover fill to the curve.
+ */
+.workspace-tabs .toolbar-scroll-chevron[data-direction] {
+  justify-content: center;
+  background: color-mix(in oklab, var(--muted), black 4%);
+  border-color: rgb(0 0 0 / 0.1);
+}
+.workspace-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  max-width: 200px;
+}
+/* The insertion line of a dragged tab, before or after this one. */
+.workspace-tab[data-drop]::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  width: 2px;
+  border-radius: 9999px;
+  background: var(--info);
+  pointer-events: none;
+  z-index: 1;
+}
+.workspace-tab[data-drop="before"]::before {
+  left: 0;
+}
+.workspace-tab[data-drop="after"]::before {
+  right: 0;
+}
+.workspace-tab[data-dragging] {
+  cursor: grabbing;
+  opacity: 0.6;
+}
+/* The copy of a dragged tab that follows the pointer (`tab-drag.ts`). */
+.workspace-tab-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  pointer-events: none;
+  background: var(--background);
+  border: 1px solid var(--info);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);
+  opacity: 0.92;
+  overflow: hidden;
+}
+.workspace-tab-ghost > .workspace-tab {
+  height: 100%;
+  opacity: 1;
+  background: transparent;
+}
+/* The number of tabs a set's drag carries (tab multi-select, TMSQ6), over the copy's end. */
+.workspace-tab-ghost-count {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 9999px;
+  background: var(--info);
+  color: var(--background);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+/* A tile a dragged tab would move to the end of. */
+.workspace-tile[data-drop-target] {
+  border-color: var(--info);
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--info), transparent 50%);
+}
+.workspace-tab:hover {
+  background: color-mix(in oklab, var(--muted), black 8%);
+}
+.workspace-tab[data-displayed] {
+  background: var(--background);
+}
+/*
+ * A selected tab (tab multi-select, TMSQ4): a light selection blue laid over the tab's own fill,
+ *    so the shown tab keeps its look beneath; light enough for the tab text in both themes.
+ */
+.workspace-tab[data-selected] {
+  --workspace-tab-selected: color-mix(in srgb, var(--info) 18%, transparent);
+  background-image: linear-gradient(var(--workspace-tab-selected), var(--workspace-tab-selected));
+}
+.workspace-tab > button[role="tab"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+/* A document's icon before the name; its cloud badge overhangs the corner. */
+.workspace-tab-icon {
+  display: inline-flex;
+  vertical-align: -2px;
+  margin-right: 5px;
+}
+.workspace-tab-icon svg:not(.document-icon-cloud) {
+  width: 12px;
+  height: 12px;
+}
+/* Square and the tab's full height, as the tab itself. */
+.workspace-tab-close {
+  align-self: stretch;
+  width: auto;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 0;
+  opacity: 0.55;
+}
+.workspace-tab-close:hover,
+.workspace-tab-close:focus-visible {
+  opacity: 1;
+}
+.workspace-tile-surface {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+/*
+ * A tile's band (`renderTileBand`): a row of the tile's column, so the surface beside it shrinks
+ *    and the action bar, an overlay of the surface, stays where it is under a top band. A band that
+ *    draws nothing takes no row. One element for both edges, placed by `order`: a move between them
+ *    must not remount what it holds.
+ */
+.workspace-tile-band {
+  position: relative;
+  flex: none;
+  min-width: 0;
+  background: var(--background);
+}
+.workspace-tile-band:empty {
+  display: none;
+}
+.workspace-tile-band[data-edge="top"] {
+  border-bottom: 1px solid var(--border);
+}
+.workspace-tile-band[data-edge="bottom"] {
+  order: 1;
+  border-top: 1px solid var(--border);
+}
+/*
+ * The active tile's border already shows where the keys go; the canvas draws no focus ring of its
+ *    own (Chrome shows one after Esc, as the key makes the focus look keyboard-driven).
+ */
+.workspace-tile-surface canvas:focus-visible {
+  outline: none;
+}
+/*
+ * The shadow under the header, as a sidebar list scrolled from its top (`scroll-area-fade-custom`),
+ *    drawn over the canvas without taking its pointer events.
+ */
+.workspace-tile-surface::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 8px;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.1), transparent);
+  pointer-events: none;
+}
+.workspace-divider {
+  position: absolute;
+  z-index: 5;
+  touch-action: none;
+  background: transparent;
+}
+/*
+ * The wide grab area draws one pixel `--info` line at its centre, as every resize handle
+ *    (`src/ui/lib/resize-handle.ts`).
+ */
+.workspace-divider::before {
+  content: "";
+  position: absolute;
+  background: var(--info);
+  opacity: 0;
+  pointer-events: none;
+}
+.workspace-divider:hover::before,
+.workspace-divider:focus-visible::before {
+  opacity: 1;
+}
+.workspace-divider:focus-visible {
+  outline: none;
+}
+.workspace-divider-vertical {
+  width: 6px;
+  margin-left: -3px;
+  cursor: col-resize;
+}
+.workspace-divider-vertical::before {
+  inset: 0 auto;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+}
+.workspace-divider-horizontal {
+  height: 6px;
+  margin-top: -3px;
+  cursor: row-resize;
+}
+.workspace-divider-horizontal::before {
+  inset: auto 0;
+  top: 50%;
+  height: 1px;
+  transform: translateY(-50%);
+}
+/*
+ * A divider's action (`dividerAction`): centred on the stretch two tiles share, above the divider's
+ *    grab area, so a press on it never starts a resize.
+ */
+.workspace-divider-action {
+  position: absolute;
+  z-index: 6;
+  transform: translate(-50%, -50%);
+}
+/*
+ * The active tile's floating toolbar (`renderActiveToolbar`): 12 px in from the tile's bottom left
+ *    corner (`.scene-toolbar`'s left), over the tiles beside it where the tile is narrower. The inset before it shrinks first, so it stays clear of the layout's
+ *    right edge; it wraps only where the layout itself is too narrow.
+ */
+.workspace-active-toolbar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: flex-end;
+  z-index: var(--z-control-toolbar);
+  pointer-events: none;
+}
+.workspace-active-toolbar-inset {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.workspace-active-toolbar > .scene-toolbar {
+  position: static;
+  flex: none;
+  max-width: 100%;
+}
+/* Where a tab dropped on an edge would open its tile (tile drop zones, `drop-zones.ts`). */
+.workspace-drop-preview {
+  position: absolute;
+  z-index: 15;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: 2px solid var(--info);
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--info), transparent 82%);
+  transition:
+    left 90ms ease-out,
+    top 90ms ease-out,
+    width 90ms ease-out,
+    height 90ms ease-out;
+}
+/* Why an edge makes no tile: four tiles already (DZ9). */
+.workspace-drop-refusal {
+  position: absolute;
+  z-index: 15;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px #0002;
+}
+.workspace-notice {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  max-width: 90%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 12px;
+  box-shadow: 0 2px 8px #0002;
+}
+.workspace-compact-switcher {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  display: flex;
+  z-index: 10;
+  gap: 2px;
+  background: var(--background);
+  border-radius: 4px;
+}
+.workspace-surface-message {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+/* A phone's row of open views (phone-tabs.tsx). */
+.phone-tabs {
+  display: flex;
+  flex: none;
+  height: 40px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklab, var(--muted), black 4%);
+}
+.phone-tabs::-webkit-scrollbar {
+  display: none;
+}
+.phone-tab {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: stretch;
+  max-width: 60%;
+  border-right: 1px solid var(--border);
+}
+.phone-tab[data-displayed] {
+  background: var(--background);
+  box-shadow: inset 0 -2px 0 var(--info);
+}
+.phone-tab > [role="tab"] {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  padding: 0 12px;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.phone-tab[data-displayed] > [role="tab"] {
+  padding-right: 0;
+  font-weight: 500;
+  color: var(--foreground);
+}
+.phone-tab-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phone-tab-close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  color: var(--muted-foreground);
+}
+.phone-tab-close svg {
+  width: 16px;
+  height: 16px;
+}
+/* One tile fills a phone: no frame around it. */
+html[data-device="phone"] .workspace-tile {
+  border: 0;
+}
+/* A finger's tabs, dividers and tile buttons on a tablet. */
+html[data-device="tablet"] {
+  & .workspace-tile-header {
+    min-height: 40px;
+  }
+  /* The tabs give way in a narrow tile, never the maximize and close buttons. */
+  & .workspace-tile-header > :is(button, span) {
+    flex-shrink: 0;
+  }
+  & .workspace-tile-header > button,
+  & .workspace-tile-header > span > button {
+    width: 40px;
+    height: 40px;
+  }
+  & .workspace-tab > button[role="tab"] {
+    align-self: stretch;
+    min-width: 64px;
+    padding-inline: 12px 6px;
+    font-size: 13px;
+  }
+  & .workspace-tab-close {
+    width: 36px;
+    aspect-ratio: auto;
+  }
+  & .workspace-divider::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}
+
+/* One routed bar overlays its tile; other tiles keep their full canvas and feedback origin. */
+.workspace-tile-surface {
+  --editor-viewport-top: 0px;
+  --editor-action-bar-height: 0px;
+}
+.workspace-tile-surface:has(> .workspace-tile-actions .editor-action-status) {
+  --editor-action-bar-height: 37px;
+}
+.workspace-tile-surface:has(> .workspace-tile-actions .editor-action-status[data-rows="2"]) {
+  --editor-action-bar-height: 70px;
+}
+/* A displaced bar's way back (`ActionBarSlots.origin`): the icon alone, never squeezed by a full row. */
+.workspace-action-origin {
+  flex: none;
+}
+/*
+ * A tile window's page (tile windows plan, TW7): the window's layout over its thin status bar,
+ * filling the window; no ribbon and no side panels.
+ */
+.tile-window-root {
+  position: fixed;
+  inset: 0;
+  display: flex;
+}
+.tile-window-frame {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--background);
+  color: var(--foreground);
+}

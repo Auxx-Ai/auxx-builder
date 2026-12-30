@@ -1,0 +1,281 @@
+/*
+ * The Agent panel's placements and motion (in-app agent plan, IA23, IA26; `agent-panel-host.tsx`).
+ * The docked slot slides and fades like the rail's Items panel (`railPanel`, 150 ms, the shell's
+ * easing); the floating card is a floating surface (`src/ui/floating/`): it morphs from the slot,
+ * bobs twice, and tweens back onto it, as the `auxxai` chat widget does. Its motion and the grip's
+ * cursors live in `floating-surface.css`. Reduced motion keeps the fades only.
+ */
+/*
+ * The panel's look, after the `auxxai` chat widget (`packages/chat/src/styles.css`): neutrals tinted
+ * by one hue (the accent's, `--info` blue-500 at OKLCH 260) at a low chroma, every step one of two
+ * lightnesses (ink and paper) with an alpha, glass surfaces over a backdrop blur, shadows in the
+ * tinted ink. The app's tokens are redefined on the two places the content moves between (the dock
+ * and the card), so the content's classes (`bg-muted`, `border-border`, `text-muted-foreground`)
+ * take the panel's values; dialogs, menus and tooltips portalled out keep the app's. Tokens are set
+ * where the hue is set: a custom property's `var()` is substituted where it is declared.
+ */
+.agent-panel-dock,
+.agent-panel-card {
+  /* The shared glass tokens (`src/ui/styles/glass.css`, the element's `glass-tokens` class). */
+  --agent-tint-h: var(--glass-tint-h);
+  --agent-tint-c: var(--glass-tint-c);
+  --agent-paper-l: var(--glass-paper-l);
+  --agent-ink-l: var(--glass-ink-l);
+  --agent-glass: var(--glass-surface);
+  --agent-surface-loud: var(--glass-surface-loud);
+  --agent-surface-raised: var(--glass-surface-raised);
+  --agent-shadow-tint: var(--glass-shadow-tint);
+  --agent-shadow-tint-strong: var(--glass-shadow-tint-strong);
+  --agent-shadow-tint-light: var(--glass-shadow-tint-light);
+
+  /* The app's tokens inside the panel. */
+  --foreground: oklch(var(--agent-ink-l) var(--agent-tint-c) var(--agent-tint-h) / 0.9);
+  --muted-foreground: oklch(var(--agent-ink-l) var(--agent-tint-c) var(--agent-tint-h) / 0.55);
+  --background: oklch(var(--agent-paper-l) var(--agent-tint-c) var(--agent-tint-h) / 0.35);
+  --muted: oklch(var(--agent-ink-l) var(--agent-tint-c) var(--agent-tint-h) / 0.06);
+  --accent: oklch(var(--agent-ink-l) var(--agent-tint-c) var(--agent-tint-h) / 0.06);
+  --accent-foreground: var(--foreground);
+  --border: oklch(var(--agent-ink-l) var(--agent-tint-c) var(--agent-tint-h) / 0.08);
+  --info-foreground: oklch(100% 0 0);
+  /* Chips' ring: stronger than `--border`, so a chip reads over the glass. */
+  --agent-chip-ring: var(--glass-chip-ring);
+
+  /* Inherited text took the app's value where `body` set it. */
+  color: var(--foreground);
+  background: var(--agent-glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+:is(.dark, [data-kb-mode="dark"]) :is(.agent-panel-dock, .agent-panel-card) {
+  /* Paper and ink turn with the shared glass tokens (`glass.css`). */
+  --background: oklch(var(--agent-paper-l) var(--agent-tint-c) var(--agent-tint-h) / 0.3);
+  --muted: oklch(var(--agent-ink-l) var(--agent-tint-c) var(--agent-tint-h) / 0.08);
+  --accent: oklch(var(--agent-ink-l) var(--agent-tint-c) var(--agent-tint-h) / 0.08);
+}
+
+.agent-panel-host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.agent-panel-dock {
+  box-shadow:
+    0 0 2px 0 var(--agent-shadow-tint),
+    8px 0 24px -12px var(--agent-shadow-tint-strong);
+  transition:
+    opacity 150ms cubic-bezier(0.2, 0, 0, 1),
+    transform 150ms cubic-bezier(0.2, 0, 0, 1),
+    visibility 0s;
+}
+.agent-panel-dock[data-open="false"] {
+  opacity: 0;
+  transform: translateX(-8px);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 150ms cubic-bezier(0.2, 0, 0, 1),
+    transform 150ms cubic-bezier(0.2, 0, 0, 1),
+    visibility 0s 150ms;
+}
+.agent-panel-dock[data-instant] {
+  transition: none;
+}
+
+.agent-panel-card {
+  border-radius: 12px;
+  box-shadow:
+    0 0 2px 0 var(--agent-shadow-tint),
+    0 4px 6px -2px var(--agent-shadow-tint),
+    0 16px 28px -8px var(--agent-shadow-tint),
+    0 24px 40px -12px var(--agent-shadow-tint-strong);
+  transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+.agent-panel-card[data-open="false"] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: none;
+}
+/* The conversation fades under the header as it scrolls past. */
+.agent-panel-host [data-slot="scroll-area-viewport"]:has([data-agent-messages]) {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16px);
+  mask-image: linear-gradient(180deg, transparent 0, #000 16px);
+}
+
+/* The composer's plinth: a louder strip feathered into the conversation above it. */
+.agent-panel-host [data-agent-composer] {
+  position: relative;
+  border-top-color: transparent;
+  background: var(--agent-surface-loud);
+}
+.agent-panel-host [data-agent-composer]::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: 1rem;
+  background: linear-gradient(180deg, transparent 0%, var(--agent-surface-loud) 100%);
+  pointer-events: none;
+}
+/* The composer card: raised on the plinth, a ring in the accent while typing. */
+.agent-panel-host [data-agent-composer] > :first-child {
+  border-color: transparent;
+  border-radius: 1.25rem;
+  background-color: transparent;
+  background-image: var(--agent-surface-raised);
+  box-shadow:
+    0 0 0 1px var(--agent-shadow-tint),
+    0 4px 12px 0 var(--agent-shadow-tint-light),
+    0 8px 24px 0 var(--agent-shadow-tint-light),
+    0 16px 32px 0 var(--agent-shadow-tint);
+  transition: box-shadow 120ms ease-out;
+}
+.agent-panel-host [data-agent-composer] > :first-child:focus-within {
+  border-color: transparent;
+  box-shadow:
+    0 0 0 2px var(--info),
+    0 4px 12px 0 var(--agent-shadow-tint-light),
+    0 8px 24px 0 var(--agent-shadow-tint-light),
+    0 16px 32px 0 var(--agent-shadow-tint);
+}
+/*
+ * The agent's ✦, after the `auxxai` Kopilot's `SparkleIcon`: a blurred violet-lime conic glow
+ * behind it, the whole turning through the hues; the two small sparkles in violet; floating while
+ * the agent works.
+ */
+.agent-panel-sparkle {
+  animation: agent-hue-rotate 4s infinite;
+}
+.agent-panel-sparkle-glow {
+  background: conic-gradient(
+    in oklch decreasing hue,
+    oklch(60.6% 0.25 292.717),
+    oklch(89.7% 0.196 126.665),
+    oklch(70.2% 0.183 293.541)
+  );
+  filter: blur(8px);
+}
+.agent-panel-sparkle svg > :nth-child(2),
+.agent-panel-sparkle svg > :nth-child(3) {
+  color: oklch(71.4% 0.203 305.504);
+}
+.agent-panel-sparkle[data-working] svg {
+  animation: agent-sparkle-float 2s ease-in-out infinite;
+}
+@keyframes agent-hue-rotate {
+  from {
+    filter: hue-rotate(0deg);
+  }
+  to {
+    filter: hue-rotate(360deg);
+  }
+}
+@keyframes agent-sparkle-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+/* A bubble's or tool call's copy button: a round, blurred glass over the text, no ring. */
+.agent-panel-host .agent-panel-copy {
+  border-radius: 9999px;
+  color: var(--foreground);
+  background-color: transparent;
+  background-image: var(--agent-surface-raised);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 6px 0 var(--agent-shadow-tint-strong);
+}
+.agent-panel-host .agent-panel-copy:hover {
+  background-color: var(--agent-surface-loud);
+}
+/* On the person's blue bubble: a white icon on white glass. */
+.agent-panel-host [data-agent-message="user"] .agent-panel-copy {
+  color: var(--info-foreground);
+  background-image: none;
+  background-color: oklch(100% 0 0 / 0.18);
+}
+.agent-panel-host [data-agent-message="user"] .agent-panel-copy:hover {
+  background-color: oklch(100% 0 0 / 0.28);
+}
+/* Context chips in the composer. */
+.agent-panel-host [data-agent-chip] {
+  box-shadow: inset 0 0 0 1px var(--agent-chip-ring);
+}
+.agent-panel-host .agent-panel-textarea::placeholder {
+  color: var(--muted-foreground);
+}
+
+.agent-panel-spin {
+  animation: agent-spin 0.8s linear infinite;
+}
+@keyframes agent-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.agent-panel-pulse {
+  animation: agent-pulse 1.4s ease-in-out infinite;
+}
+@keyframes agent-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Stop while a run works: a plain button whose filled square pulses red like a recording light. */
+.agent-panel-stop svg {
+  color: var(--destructive);
+  fill: currentColor;
+  animation: agent-record 1.2s ease-in-out infinite;
+}
+@keyframes agent-record {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Touch: 16px text in the composer (no iOS zoom). */
+@media (pointer: coarse) {
+  .agent-panel-textarea {
+    font-size: 16px;
+  }
+}
+html[data-pointer-kind="touch"] .agent-panel-textarea {
+  font-size: 16px;
+}
+
+/* Reduced transparency: the glass goes opaque. */
+@media (prefers-reduced-transparency: reduce) {
+  .agent-panel-dock,
+  .agent-panel-card {
+    background: oklch(var(--agent-paper-l) var(--agent-tint-c) var(--agent-tint-h));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-panel-dock,
+  .agent-panel-dock[data-open="false"] {
+    transform: none;
+  }
+  .agent-panel-spin,
+  .agent-panel-pulse {
+    animation-duration: 0s;
+  }
+  .agent-panel-sparkle,
+  .agent-panel-sparkle[data-working] svg {
+    animation: none;
+  }
+  .agent-panel-stop svg {
+    animation: none;
+  }
+}

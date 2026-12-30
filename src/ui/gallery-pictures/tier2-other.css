@@ -1,0 +1,84 @@
+/* Gallery pictures of the Tier 2 rollout, Builder other and PDF (G2-C) (tier2-other.tsx). Theme colors only. */
+
+/*
+ * Sketch Mode: the sketch's filled outline, the new shape in the accent. The see-through fills of
+ *    Separate let the overlap show both.
+ */
+.gp-t2c-region {
+  fill: color-mix(in oklab, var(--action-bar-accent) 22%, var(--background));
+}
+.gp-t2c-see {
+  fill: color-mix(in oklab, var(--action-bar-accent) 22%, transparent);
+}
+.gp-t2c-shape-edge {
+  stroke: var(--action-bar-accent);
+  stroke-width: 1.25;
+}
+.gp-t2c-shape-cut {
+  stroke: var(--action-bar-accent);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+  fill: none;
+}
+
+/* Mechanism joints: the motion arrows in the accent, the pivot and bolts. */
+.gp-t2c-motion {
+  stroke: var(--action-bar-accent);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  fill: none;
+}
+.gp-t2c-motion-head {
+  fill: var(--action-bar-accent);
+}
+.gp-t2c-pin {
+  fill: var(--background);
+  stroke: var(--action-bar-accent);
+  stroke-width: 1.25;
+}
+.gp-t2c-bolt {
+  fill: var(--action-bar-accent);
+}
+
+/* Toolbar buttons: the strip, buttons, icons and labels as bars. */
+.gp-t2c-strip {
+  fill: color-mix(in oklab, var(--muted-foreground) 10%, var(--background));
+}
+.gp-t2c-button {
+  fill: var(--background);
+  stroke: var(--muted-foreground);
+  stroke-width: 0.5;
+}
+.gp-t2c-icon {
+  fill: color-mix(in oklab, var(--action-bar-accent) 30%, var(--background));
+  stroke: var(--action-bar-accent);
+  stroke-width: 1;
+}
+.gp-t2c-label {
+  stroke: var(--foreground);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.gp-t2c-label-small {
+  stroke-width: 2;
+}
+
+/* Fill area Measure to: the measured area in the primary color, over the walls. */
+.gp-t2c-measured {
+  fill: color-mix(in oklab, rgb(var(--primary)) 16%, transparent);
+  stroke: rgb(var(--primary));
+  stroke-width: 1.75;
+}
+
+/* Label leader: the moved label and its leader. */
+.gp-t2c-label-box {
+  fill: var(--background);
+  stroke: var(--foreground);
+  stroke-width: 1;
+}
+.gp-t2c-leader {
+  stroke: var(--foreground);
+  stroke-width: 1;
+  stroke-linecap: round;
+  fill: none;
+}

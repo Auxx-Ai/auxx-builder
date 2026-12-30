@@ -1,0 +1,75 @@
+/*
+ * The Ribbon options panel's pictures (ribbon-options.tsx). Theme colors only: the window and
+ *    ribbon in muted mixes, the canvas in the background, icons and the active tab in the accent,
+ *    labels as muted bars.
+ */
+.gp-ro-window {
+  fill: color-mix(in oklab, var(--muted-foreground) 14%, var(--background));
+  stroke: var(--muted-foreground);
+  stroke-width: 0.75;
+}
+.gp-ro-strip {
+  fill: color-mix(in oklab, var(--muted-foreground) 12%, var(--background));
+  stroke: color-mix(in oklab, var(--muted-foreground) 60%, var(--background));
+  stroke-width: 0.5;
+}
+.gp-ro-canvas {
+  fill: var(--background);
+  stroke: color-mix(in oklab, var(--muted-foreground) 50%, var(--background));
+  stroke-width: 0.5;
+}
+.gp-ro-tab {
+  fill: color-mix(in oklab, var(--muted-foreground) 40%, var(--background));
+}
+.gp-ro-tab-active {
+  fill: color-mix(in oklab, var(--action-bar-accent) 34%, var(--background));
+}
+.gp-ro-underline {
+  stroke: var(--action-bar-accent);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+.gp-ro-icon {
+  fill: color-mix(in oklab, var(--action-bar-accent) 22%, var(--background));
+  stroke: var(--action-bar-accent);
+  stroke-width: 1;
+}
+.gp-ro-label {
+  fill: color-mix(in oklab, var(--muted-foreground) 75%, var(--background));
+}
+.gp-ro-button {
+  fill: var(--background);
+  stroke: color-mix(in oklab, var(--muted-foreground) 60%, var(--background));
+  stroke-width: 0.6;
+}
+.gp-ro-divider {
+  stroke: color-mix(in oklab, var(--muted-foreground) 60%, var(--background));
+  stroke-width: 0.5;
+}
+.gp-ro-cue {
+  stroke: var(--action-bar-accent);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.gp-ro-badge {
+  fill: var(--action-bar-accent);
+}
+.gp-ro-badge-mark {
+  stroke: var(--background);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.gp-ro-scroll-track {
+  stroke: color-mix(in oklab, var(--muted-foreground) 30%, var(--background));
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.gp-ro-scroll-thumb {
+  stroke: var(--muted-foreground);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}

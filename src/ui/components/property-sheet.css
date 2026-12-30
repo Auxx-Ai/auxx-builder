@@ -1,0 +1,152 @@
+/*
+ * The property sheet of a phone (phone and tablet layout, PT4; `property-sheet.tsx`). It stands on
+ * the dock (`--phone-dock-height`), or on the keyboard where that is higher, and never covers the
+ * header. The heights are lengths, so the sheet moves between them.
+ */
+.phone-properties-sheet {
+  --sheet-bottom: max(var(--keyboard-inset, 0px), var(--phone-dock-height, 0px));
+  --sheet-full: calc(100dvh - var(--editor-top, 48px) - var(--sheet-bottom) - 6px);
+  position: fixed;
+  z-index: 35;
+  inset-inline: 0;
+  bottom: var(--sheet-bottom);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: var(--sheet-full);
+  border-top: 1px solid var(--border);
+  border-radius: 16px 16px 0 0;
+  /* Without a dock it reaches the window's edge and clears the home indicator itself. */
+  padding-bottom: max(0px, var(--safe-bottom) - var(--sheet-bottom));
+  background: var(--background);
+  box-shadow: 0 -4px 20px rgb(0 0 0 / 0.16);
+  transition: height 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: phone-properties-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.phone-properties-sheet[data-height="peek"] {
+  height: calc(var(--sheet-peek, 96px) + 1px);
+}
+.phone-properties-sheet[data-height="half"] {
+  height: calc(var(--sheet-full) * 0.52);
+  min-height: min(260px, var(--sheet-full));
+}
+.phone-properties-sheet[data-height="full"] {
+  height: var(--sheet-full);
+}
+.phone-properties-sheet[data-dragging] {
+  min-height: 0;
+  transition: none;
+}
+@keyframes phone-properties-in {
+  from {
+    transform: translateY(40%);
+    opacity: 0.4;
+  }
+}
+
+.phone-properties-chrome {
+  position: relative;
+  flex: none;
+  border-bottom: 1px solid var(--border);
+  touch-action: none;
+}
+.phone-properties-chrome > [data-slot="panel-header"] {
+  height: auto;
+  min-height: 48px;
+  padding: 0 8px 0 16px;
+  border-bottom: 0;
+}
+/* The handle: a small bar over the sheet's width; a tap beside the title counts as one on it. */
+.phone-properties-sheet .phone-properties-handle {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 18px;
+  min-height: 0 !important;
+  background: none;
+  border: 0;
+}
+.phone-properties-handle::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--muted-foreground) 45%, transparent);
+  transform: translateX(-50%);
+}
+.phone-properties-summary,
+.phone-properties-notice {
+  margin: -6px 0 0;
+  padding: 0 16px 10px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+}
+.phone-properties-notice {
+  margin-top: 0;
+  color: var(--severity-warning-fg);
+}
+.phone-properties-fixed {
+  max-height: 40dvh;
+  overflow-y: auto;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+  touch-action: pan-y;
+}
+.phone-properties-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* A phone on its side: a panel at the right edge, beside the dock's rail. */
+.phone-properties-sheet[data-height="side"] {
+  inset: calc(var(--editor-top, 48px)) var(--phone-dock-width, 0px)
+    max(var(--keyboard-inset, 0px), var(--phone-dock-height, 0px)) auto;
+  width: min(336px, 46vw);
+  height: auto;
+  max-height: none;
+  padding-right: max(0px, var(--safe-right) - var(--phone-dock-width, 0px));
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  border-radius: 14px 0 0;
+  box-shadow: -4px 0 20px rgb(0 0 0 / 0.14);
+  animation-name: phone-properties-in-side;
+}
+.phone-properties-sheet[data-height="side"] .phone-properties-chrome {
+  touch-action: auto;
+}
+@keyframes phone-properties-in-side {
+  from {
+    transform: translateX(40%);
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone-properties-sheet {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* The sections a little closer: half a phone shows more than two rows. */
+.phone-properties-sheet {
+  [data-slot="section-header"] {
+    padding-block: 0;
+  }
+  [data-slot="section-body"] {
+    padding-bottom: 8px;
+  }
+  &[data-height="side"] [data-slot="field"] [data-slot="field-row-content"] :is(output, button) {
+    font-size: 14px;
+  }
+}

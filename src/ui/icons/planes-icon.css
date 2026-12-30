@@ -1,0 +1,12 @@
+/* The downgrade icon's planes (RD19): stacked at rest, apart while its row is hovered or focused. */
+.planes-icon path {
+  transition: transform 260ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+:is(button, [role="menuitem"]):is(:hover, :focus-visible, [data-hot]) .planes-icon path {
+  transform: translateY(calc((var(--plane) - 1.5) * -2.5px));
+}
+@media (prefers-reduced-motion: reduce) {
+  .planes-icon path {
+    transition: none;
+  }
+}

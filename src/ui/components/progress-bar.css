@@ -1,0 +1,27 @@
+/*
+ * `ProgressBar` (progress-bar.tsx): a determinate fill scales from the left; an indeterminate stripe
+ *    slides across on the compositor (a transform), so it moves through long main-thread work.
+ */
+.progress-bar-fill {
+  transform-origin: left center;
+  transition: transform 150ms ease-out;
+}
+.progress-bar[data-indeterminate] > .progress-bar-fill {
+  width: 40%;
+  transition: none;
+  animation: progress-bar-slide 1.2s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes progress-bar-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-bar[data-indeterminate] > .progress-bar-fill {
+    animation-duration: 2.4s;
+  }
+}

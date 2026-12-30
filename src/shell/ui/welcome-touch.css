@@ -1,0 +1,46 @@
+/*
+ * The home screen and the start pages on a phone or tablet: rows are a finger's height.
+ */
+html:is([data-device="phone"], [data-device="tablet"]) {
+  .welcome-recent-row {
+    align-items: center;
+    min-height: 44px;
+  }
+  .welcome-recent-row :is(svg, .document-icon) {
+    margin-top: 0;
+  }
+  .welcome-recent-name {
+    font-size: 15px;
+  }
+  .welcome-recent-detail {
+    font-size: 12px;
+  }
+  .welcome-recent-all {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  /* Everything pressed on the home screen is a finger's height. */
+  [data-home-screen] button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+html:is([data-device="phone"], [data-device="tablet"]) {
+  .welcome-drop-text,
+  .welcome-recent:has(.welcome-recent-empty) {
+    display: none;
+  }
+  .welcome-page {
+    padding-right: max(20px, var(--safe-right));
+    padding-bottom: calc(28px + var(--safe-bottom));
+    padding-left: max(20px, var(--safe-left));
+  }
+  .welcome-getting-started [data-slot="step-card"] button {
+    height: 40px;
+    padding-inline: 14px;
+  }
+  .welcome-getting-started [data-step] {
+    height: 44px;
+    font-size: 15px;
+  }
+}

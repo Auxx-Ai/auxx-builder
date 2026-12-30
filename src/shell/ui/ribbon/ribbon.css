@@ -1,0 +1,281 @@
+/*
+ * The ribbon's own styles. Most of the look is Tailwind on the components; this file holds what the
+ * shared `ToolbarScroll` row needs inside the ribbon (groups stretch to the row's height, the
+ * chevrons on the panel's background) and the collapsed overlay's motion. The shell's layout (where
+ * the ribbon sits) is `RB-1c`'s.
+ */
+
+/*
+ * The button row's height: `--ribbon-body-height` set on `.ribbon` from `ribbonBodyHeightPx`, 70 px
+ * dense and 94 px large, where buttons draw their icons at 32 px.
+ */
+.ribbon-body-row {
+  height: var(--ribbon-body-height, 70px);
+}
+
+.ribbon-body .toolbar-scroll-viewport,
+.ribbon-tabs .toolbar-scroll-viewport {
+  align-items: stretch;
+}
+.toolbar-scroll-content.ribbon-body-content {
+  align-items: stretch;
+  gap: 0;
+}
+.toolbar-scroll-content.ribbon-tabs-content {
+  align-items: stretch;
+  gap: 2px;
+}
+/*
+ * The tabs reach over the tab row's edges by 1 px each way, so the open tab's 2 px `--info`
+ * underline sits on the row's rule and a contextual tab's 3 px amber edge on the panel's top
+ * border (R10, R13; the mockup's). The scroll viewport clips, so the marks live inside it.
+ */
+.ribbon-tab-row > .ribbon-tabs {
+  margin-block: -1px;
+  /* The tabs hug their labels so the AI tab and ⌘K follow the last one (a spacer takes the rest). */
+  flex-grow: 0;
+}
+.ribbon-body .toolbar-scroll-chevron[data-direction],
+.ribbon-tabs .toolbar-scroll-chevron[data-direction] {
+  background: var(--background);
+  border-color: var(--border);
+}
+
+/*
+ * A contextual tab's button row (design C of `mockups/contextual-ribbon.html`): the action bar's
+ * amber background, hover, pressed and dividers, labels in its ink, read by the shared controls
+ * through their own tokens as `.editor-action-status` does (`src/ui/theme.css`). The colour icons
+ * draw Amber with signals (`.ri-signals` on the same element). Menus and tooltips open in a portal
+ * and keep the neutral colours.
+ */
+.ribbon-body.ribbon-contextual {
+  --accent: var(--action-bar-hover);
+  --accent-foreground: var(--action-bar-ink);
+  --secondary: var(--action-bar-pressed);
+  --secondary-foreground: var(--action-bar-ink);
+  --foreground: var(--action-bar-ink);
+  --muted-foreground: color-mix(in srgb, var(--action-bar-ink) 62%, transparent);
+  --border: var(--action-bar-border);
+  --input: var(--action-bar-track);
+  --primary-50: var(--action-bar-field);
+  --primary-100: var(--action-bar-field);
+  --primary-200: var(--action-bar-field-border);
+  --primary-300: var(--action-bar-field-focus);
+  --primary-400: var(--action-bar-field-focus);
+  background: var(--action-bar-bg);
+  color: var(--action-bar-ink);
+}
+/*
+ * Its own amber border (CMT12): sides, bottom and the line under the tabs, laid 1 px over the
+ * panel's grey border so the grey stays only round the tab row. The overlay of a collapsed ribbon
+ * has a border of its own, which the amber `--border` above colours. The top margin lays its top
+ * border on the tab row's last pixel, where the row's own `border-b` sits otherwise: the row keeps
+ * its fixed height either way, so without it the ribbon grows 1 px when a contextual tab opens.
+ */
+.ribbon-body.ribbon-contextual:not(.ribbon-peek) {
+  margin: -1px -1px -1px;
+  border: 1px solid var(--action-bar-border);
+  border-radius: 0 0 var(--radius-lg, 8px) var(--radius-lg, 8px);
+}
+.ribbon-body.ribbon-contextual .toolbar-scroll-chevron[data-direction] {
+  background: var(--action-bar-bg);
+}
+
+/*
+ * The typed-chord highlight: while the canvas letter keys hold a chord's first letter, the ribbon
+ * root carries `data-chord-prefix` and the badges that chord can still reach `data-chord-match`.
+ * Those take the info colour with the typed letter in bold; the rest fade. Static rules only: no
+ * render per key.
+ */
+[data-ribbon][data-chord-prefix] [data-ribbon-badge]:not([data-chord-match]) {
+  opacity: 0.3;
+}
+[data-ribbon][data-chord-prefix] [data-ribbon-badge][data-chord-match] {
+  background-color: color-mix(in oklab, var(--info) 15%, transparent);
+  color: var(--info);
+  --tw-ring-color: color-mix(in oklab, var(--info) 60%, transparent);
+}
+[data-ribbon][data-chord-prefix] [data-ribbon-badge][data-chord-match] [data-badge-lead] {
+  font-weight: 700;
+}
+
+/* The collapsed ribbon's overlay (R9): the button row over the workspace, under the tab row. */
+.ribbon-peek {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  z-index: 30;
+  margin-top: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 8px);
+  background: var(--background);
+  box-shadow:
+    0 10px 15px -3px rgb(0 0 0 / 0.1),
+    0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ribbon-peek {
+    animation: ribbon-peek-in 120ms ease-out;
+  }
+}
+@keyframes ribbon-peek-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/*
+ * A tablet's ribbon: the tab row is 44 px high, so every control of it is a finger's; the collapsed
+ * ribbon's overlay holds the phone's grid of buttons (`tools-body.tsx`).
+ */
+@media (max-width: 999.98px) {
+  /*
+   * Upright, the tabs have a line of their own under the row's buttons: beside them only two or
+   * three fitted, and the document's name had no room.
+   */
+  html[data-device="tablet"] .ribbon-tab-row {
+    flex-wrap: wrap;
+    height: auto;
+  }
+  html[data-device="tablet"] .ribbon-tab-row > .ribbon-tabs {
+    order: 1;
+    flex: 1 0 100%;
+    height: 42px;
+    margin-block: 0 -1px;
+    border-top: 1px solid var(--border);
+  }
+  html[data-device="tablet"] .ribbon-tab-row > [data-ribbon-search] {
+    order: 0;
+  }
+  html[data-device="tablet"] .ribbon-tab-row .ribbon-tab-pill {
+    padding-inline: 9px;
+  }
+  html[data-device="tablet"] .ribbon-tile-mark {
+    align-self: center;
+    height: 42px;
+    margin-left: 8px;
+    border-radius: 9px;
+  }
+}
+html[data-device="tablet"] .ribbon-tab-pill {
+  height: 34px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+html[data-device="tablet"] .ribbon-panel :is(.ribbon-quick, [data-file-history] button) {
+  width: 40px;
+  height: 44px;
+  min-height: 44px;
+}
+html[data-device="tablet"] .ribbon-panel :is(.ribbon-quick, [data-file-history] button) svg {
+  width: 18px;
+  height: 18px;
+}
+html[data-device="tablet"] .ribbon [data-ribbon-search] {
+  position: relative;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+}
+html[data-device="tablet"] .ribbon [data-ribbon-search]::after {
+  content: "";
+  position: absolute;
+  inset: -2px 0;
+}
+html[data-device="tablet"] .ribbon [data-ribbon-search] kbd {
+  display: none;
+}
+/* The compact tile: its mark as wide as the row is high, so the name beside it keeps its room. */
+html[data-device="tablet"] .ribbon-tile-mark {
+  flex: 0 0 42px;
+}
+html[data-device="tablet"] [data-ribbon-group-name] {
+  flex-shrink: 0;
+  height: 40px;
+  font-size: 12px;
+}
+/* The app's panel toggles and Ribbon options, in the 44 px tab row. */
+html[data-device="tablet"] .ribbon-tab-row > [data-size]:not([data-ribbon-search]) {
+  width: 44px;
+  height: 44px;
+
+  & svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+/* A split button's chevron reaches past what it draws. */
+html[data-device="tablet"] .ribbon-split > button:last-child:not(:first-child) {
+  position: relative;
+  z-index: 1;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0 -6px 0 -10px;
+  }
+}
+html[data-device="tablet"] .ribbon-split.flex-col > button:last-child:not(:first-child)::after {
+  inset: -14px 0 0;
+}
+/* A long name ends in an ellipsis: its field cuts it off by itself. */
+html[data-device="tablet"] .ribbon [data-document-crumb] input {
+  height: 40px;
+}
+html[data-device="tablet"] .ribbon [data-document-crumb] input:not(:focus) {
+  text-overflow: ellipsis;
+}
+/*
+ * A row that scrolls fades out under its chevron, which is a finger wide: a solid one would cut a
+ * tab's or a button's name in the middle of a letter.
+ */
+html[data-device="tablet"] .ribbon .toolbar-scroll-chevron[data-direction] {
+  --ribbon-fade: var(--background);
+  width: 60px;
+  border: 0;
+  background: linear-gradient(to left, var(--ribbon-fade) 60%, transparent);
+  pointer-events: none;
+
+  & button {
+    width: 44px;
+    height: 100%;
+    max-height: none;
+    background: none;
+    pointer-events: auto;
+  }
+}
+html[data-device="tablet"] .ribbon .toolbar-scroll-chevron[data-direction="left"] {
+  background: linear-gradient(to right, var(--ribbon-fade) 60%, transparent);
+}
+html[data-device="tablet"] .ribbon .ribbon-contextual .toolbar-scroll-chevron[data-direction] {
+  --ribbon-fade: var(--action-bar-bg);
+}
+.ribbon-touch-peek {
+  max-height: min(56dvh, 520px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ribbon-touch-peek .tools-grid {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+
+/*
+ * A stack's chips line up at its right edge. A split button's chip ends before its 14 px chevron,
+ * so in a stack that holds one (`data-split-gap`, set from the stack's entries at render) the other
+ * buttons' chips keep the same space; without one, none.
+ */
+[data-split-gap] > :not(.ribbon-split) [data-ribbon-badge] {
+  margin-right: 0.875rem;
+}
+
+/* Walk's row names keys (Esc on Exit Walk) that a finger does not have. */
+html[data-pointer-kind="touch"] .ribbon-body [data-slot="kbd-group"] {
+  display: none;
+}
+
+/* An installed app on a tablet runs under the system's status bar. */
+html[data-device="tablet"] .ribbon-row {
+  padding-top: var(--safe-top);
+}

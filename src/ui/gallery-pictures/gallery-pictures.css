@@ -1,0 +1,559 @@
+/*
+ * The gallery's hand-drawn pictures (`src/ui/gallery-pictures/`): theme colors only, so light and
+ *    dark both read. Layer fills are opaque mixes with the background so a layer drawn over a host
+ *    hides the band it takes from it. Sizing is the tile's (gallery-picker.css).
+ */
+.gallery-picture {
+  color: var(--foreground);
+  fill: none;
+  stroke-linejoin: round;
+}
+
+/* Lines */
+.gp-edge {
+  stroke: var(--foreground);
+  stroke-width: 0.75;
+}
+.gp-thin {
+  stroke: var(--muted-foreground);
+  stroke-width: 0.5;
+}
+.gp-wall-end {
+  stroke: var(--action-bar-accent);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+  fill: none;
+}
+.gp-symbol {
+  stroke: var(--action-bar-accent);
+  stroke-width: 1.25;
+  fill: color-mix(in oklab, var(--action-bar-accent) 14%, var(--background));
+}
+.gp-symbol-mark {
+  stroke: var(--action-bar-accent);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+/* A line of a sketch, in the colour icons' sketch accent, `--ri-sketch` (`roof-lines.tsx`) */
+.gp-sketch-line {
+  stroke: #cf2a9b;
+  stroke-width: 2;
+  stroke-linecap: round;
+  fill: none;
+}
+.dark .gp-sketch-line {
+  stroke: #ec5cc0;
+}
+/* Material a cut takes away (an end profile's corner), in the sketch accent. */
+.gp-removal {
+  stroke: #cf2a9b;
+  stroke-width: 0.75;
+  fill: color-mix(in oklab, #cf2a9b 24%, transparent);
+}
+.dark .gp-removal {
+  stroke: #ec5cc0;
+  fill: color-mix(in oklab, #ec5cc0 28%, transparent);
+}
+.gp-track {
+  stroke: var(--foreground);
+  stroke-width: 1.25;
+  fill: none;
+}
+.gp-outline {
+  stroke: var(--muted-foreground);
+  stroke-width: 0.75;
+  fill: none;
+}
+
+/* Wall layers, exterior to interior */
+.gp-cladding {
+  fill: color-mix(in oklab, var(--action-bar-accent) 60%, var(--background));
+}
+.gp-sheathing {
+  fill: color-mix(in oklab, var(--action-bar-accent) 36%, var(--background));
+}
+.gp-core {
+  fill: color-mix(in oklab, var(--action-bar-accent) 16%, var(--background));
+}
+.gp-finish {
+  fill: var(--background);
+}
+.gp-plate {
+  fill: color-mix(in oklab, var(--action-bar-accent) 28%, var(--background));
+}
+.gp-sill {
+  fill: color-mix(in oklab, rgb(var(--good-500)) 40%, var(--background));
+}
+
+/* Hosts */
+.gp-deck {
+  fill: color-mix(in oklab, var(--muted-foreground) 60%, var(--background));
+}
+.gp-host {
+  fill: color-mix(in oklab, var(--muted-foreground) 32%, var(--background));
+}
+.gp-concrete {
+  fill: color-mix(in oklab, var(--muted-foreground) 40%, var(--background));
+}
+.gp-concrete-grain {
+  fill: var(--muted-foreground);
+}
+.gp-poche {
+  fill: color-mix(in oklab, var(--foreground) 50%, var(--background));
+}
+.gp-hatch {
+  stroke: var(--muted-foreground);
+  stroke-width: 0.5;
+}
+
+/* Visual styles: faces in the background color, or fixed material hues */
+.gp-face-paper {
+  fill: var(--background);
+}
+.gp-shadow {
+  fill: color-mix(in oklab, var(--foreground) 18%, transparent);
+}
+.gp-grain {
+  stroke: rgb(90 62 30 / 0.35);
+  stroke-width: 0.6;
+}
+
+/* Takeoff kinds: the primary color */
+.gp-takeoff-line {
+  stroke: rgb(var(--primary));
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  fill: none;
+}
+.gp-takeoff-tick {
+  stroke: rgb(var(--primary));
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+.gp-takeoff-area {
+  fill: color-mix(in oklab, rgb(var(--primary)) 16%, transparent);
+  stroke: rgb(var(--primary));
+  stroke-width: 1;
+}
+.gp-takeoff-area-hatch {
+  stroke: rgb(var(--primary));
+  stroke-width: 0.75;
+  opacity: 0.6;
+}
+.gp-takeoff-perimeter {
+  fill: color-mix(in oklab, rgb(var(--primary)) 5%, transparent);
+  stroke: rgb(var(--primary));
+  stroke-width: 3;
+}
+.gp-takeoff-vertex {
+  fill: var(--background);
+  stroke: rgb(var(--primary));
+  stroke-width: 1.25;
+}
+.gp-takeoff-marker {
+  fill: color-mix(in oklab, rgb(var(--primary)) 22%, var(--background));
+  stroke: rgb(var(--primary));
+  stroke-width: 1.5;
+}
+.gp-takeoff-marker-dot {
+  fill: rgb(var(--primary));
+}
+.gp-takeoff-ground {
+  stroke: var(--muted-foreground);
+  stroke-width: 0.5;
+  stroke-dasharray: 2 3;
+}
+
+/* GR-D (takeoff conditions): the Check and Cross count symbols, strokes in the primary color */
+.gp-count-mark {
+  stroke: rgb(var(--primary));
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+/*
+ * PDF Inspector rows and dialogs. Words are bars in the muted color; the marks and links in the
+ *    accent; the snapshot landscape in fixed hues (a picture is a picture in either theme), grays,
+ *    black and white, or one tint.
+ */
+.gp-c1-word {
+  fill: color-mix(in oklab, var(--muted-foreground) 70%, var(--background));
+}
+.gp-c1-highlight {
+  fill: rgb(250 204 21 / 0.6);
+}
+.gp-c1-mark {
+  stroke: rgb(220 38 38);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.gp-c1-line {
+  stroke: var(--foreground);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.gp-c1-end-line {
+  stroke: var(--foreground);
+  stroke-width: 2;
+  stroke-linecap: round;
+  fill: none;
+}
+.gp-c1-end-fill {
+  fill: var(--foreground);
+  stroke: var(--foreground);
+  stroke-width: 1;
+}
+.gp-c1-board {
+  fill: var(--background);
+  stroke: var(--muted-foreground);
+  stroke-width: 0.75;
+}
+.gp-c1-board-empty {
+  stroke-dasharray: 3 2;
+}
+.gp-c1-plan-wall {
+  stroke: var(--foreground);
+  stroke-width: 2;
+  fill: none;
+}
+.gp-c1-clip {
+  stroke: var(--muted-foreground);
+  stroke-width: 0.75;
+  stroke-dasharray: 2 2;
+  fill: none;
+}
+.gp-c1-plus {
+  stroke: var(--muted-foreground);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.gp-c1-link-line {
+  stroke: var(--action-bar-accent);
+  stroke-width: 1.5;
+  fill: none;
+}
+.gp-c1-link-fill {
+  fill: color-mix(in oklab, var(--action-bar-accent) 30%, transparent);
+}
+.gp-c1-link-hidden {
+  stroke: var(--muted-foreground);
+  stroke-width: 0.5;
+  stroke-dasharray: 1.5 2;
+  fill: none;
+}
+.gp-c1-invert {
+  fill: var(--foreground);
+}
+.gp-c1-inverted .gp-c1-word {
+  fill: var(--background);
+}
+.gp-c1-pointer {
+  fill: var(--background);
+  stroke: var(--foreground);
+  stroke-width: 1;
+}
+.gp-c1-area {
+  fill: color-mix(in oklab, rgb(var(--primary)) 14%, transparent);
+}
+.gp-c1-counted {
+  stroke: rgb(var(--primary));
+  stroke-width: 3;
+  fill: none;
+}
+.gp-c1-sky {
+  fill: rgb(147 197 253);
+}
+.gp-c1-sun {
+  fill: rgb(250 204 21);
+}
+.gp-c1-hill {
+  fill: rgb(34 139 34);
+}
+.gp-c1-wall {
+  fill: rgb(245 222 179);
+}
+.gp-c1-roof {
+  fill: rgb(185 28 28);
+}
+.gp-c1-window {
+  fill: rgb(30 58 138);
+}
+.gp-c1-roof-swap {
+  fill: rgb(37 99 235);
+}
+.gp-c1-hill-swap {
+  fill: rgb(217 119 6);
+}
+.gp-c1-gray-0 {
+  fill: rgb(225 225 225);
+}
+.gp-c1-gray-1 {
+  fill: rgb(190 190 190);
+}
+.gp-c1-gray-2 {
+  fill: rgb(215 215 215);
+}
+.gp-c1-gray-3 {
+  fill: rgb(100 100 100);
+}
+.gp-c1-gray-4 {
+  fill: rgb(60 60 60);
+}
+.gp-c1-white {
+  fill: rgb(255 255 255);
+}
+.gp-c1-black {
+  fill: rgb(0 0 0);
+}
+.gp-c1-black-line {
+  stroke: rgb(0 0 0);
+  stroke-width: 1;
+}
+.gp-c1-tint-1 {
+  fill: rgb(204 228 236);
+}
+.gp-c1-tint-2 {
+  fill: rgb(170 210 222);
+}
+.gp-c1-tint-3 {
+  fill: rgb(40 110 132);
+}
+.gp-c1-tint-4 {
+  fill: rgb(14 64 80);
+}
+
+/* GR-B (gallery rollout): annotations (dimensions, text frames, leaders) and New design */
+.gp-dim {
+  stroke: var(--action-bar-accent);
+  stroke-width: 1;
+  stroke-linecap: round;
+  fill: none;
+}
+.gp-dim-head {
+  fill: var(--action-bar-accent);
+}
+.gp-text-line {
+  stroke: var(--foreground);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.gp-frame {
+  stroke: var(--foreground);
+  stroke-width: 1.25;
+  fill: none;
+}
+.gp-empty {
+  stroke: var(--muted-foreground);
+  stroke-width: 0.75;
+  stroke-dasharray: 3 3;
+  fill: none;
+}
+
+/*
+ * GR-A (builder-elements.tsx): Top and Base conditions, location lines, beam ends. Levels are
+ *    dashed lines with a head; the condition a tile names and the reference line are in the accent.
+ */
+.gp-level {
+  stroke: var(--muted-foreground);
+  stroke-width: 0.75;
+  stroke-dasharray: 4 2;
+}
+.gp-level-head {
+  fill: var(--muted-foreground);
+}
+.gp-level-active {
+  stroke: var(--action-bar-accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 2;
+}
+.gp-level-head-active {
+  fill: var(--action-bar-accent);
+}
+.gp-condition {
+  stroke: var(--action-bar-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  fill: none;
+}
+.gp-vertex {
+  fill: var(--background);
+  stroke: var(--action-bar-accent);
+  stroke-width: 1;
+}
+.gp-dim {
+  stroke: var(--foreground);
+  stroke-width: 0.6;
+  fill: none;
+}
+.gp-ref-line {
+  stroke: var(--action-bar-accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 2.5;
+}
+.gp-ref-point {
+  fill: var(--action-bar-accent);
+}
+.gp-ref-arrow {
+  stroke: var(--action-bar-accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  fill: none;
+}
+/*
+ * The wall location line (WLG3): dashed, a cross tick at its start, a filled head edged in the
+ *    background so it reads over the layer edges.
+ */
+.gp-location-line {
+  stroke: var(--action-bar-accent);
+  stroke-width: 1.75;
+  stroke-dasharray: 6 2.5;
+}
+.gp-location-start {
+  stroke: var(--action-bar-accent);
+  stroke-width: 2;
+}
+.gp-location-head {
+  fill: var(--action-bar-accent);
+  stroke: var(--background);
+  stroke-width: 0.75;
+}
+.gp-hidden-edge {
+  stroke: var(--foreground);
+  stroke-width: 0.6;
+  stroke-dasharray: 2 1.5;
+  fill: none;
+}
+
+/* Stamps, page modes, page layouts, PDF appearances (`pdf-view.tsx`) */
+.gp-stamp-good {
+  --gp-stamp: rgb(var(--good-500));
+}
+.gp-stamp-info {
+  --gp-stamp: rgb(var(--accent-500));
+}
+.gp-stamp-bad {
+  --gp-stamp: rgb(var(--bad-500));
+}
+.gp-stamp-frame {
+  stroke: var(--gp-stamp);
+  stroke-width: 2.5;
+  fill: color-mix(in oklab, var(--gp-stamp) 8%, var(--background));
+}
+.gp-stamp-inner {
+  stroke: var(--gp-stamp);
+  stroke-width: 0.75;
+  fill: none;
+}
+.gp-stamp-badge {
+  stroke: var(--gp-stamp);
+  stroke-width: 1.25;
+  fill: color-mix(in oklab, var(--gp-stamp) 16%, var(--background));
+}
+.gp-stamp-mark {
+  stroke: var(--gp-stamp);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  fill: none;
+}
+.gp-stamp-dot {
+  fill: var(--gp-stamp);
+}
+.gp-stamp-words {
+  stroke: var(--gp-stamp);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.gp-stamp-words-small {
+  stroke-width: 4;
+}
+.gp-page {
+  fill: var(--background);
+}
+.gp-page-view {
+  fill: color-mix(in oklab, var(--muted-foreground) 14%, var(--background));
+}
+.gp-page-scroll {
+  stroke: var(--muted-foreground);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.gp-window {
+  fill: color-mix(in oklab, var(--muted-foreground) 24%, var(--background));
+}
+.gp-pane {
+  fill: color-mix(in oklab, var(--muted-foreground) 10%, var(--background));
+}
+.gp-pane-main {
+  fill: color-mix(in oklab, var(--action-bar-accent) 22%, var(--background));
+}
+/* The page looks are fixed tones (`src/pdf/appearance/tone.ts`), not the theme's. */
+.gp-sheet-original {
+  --gp-paper: #ffffff;
+  --gp-ink: #1a1a1a;
+  --gp-markup: #e02424;
+}
+.gp-sheet-dim {
+  --gp-paper: #c2c2c2;
+  --gp-ink: #141414;
+  --gp-markup: #aa1c1c;
+}
+.gp-sheet-dark {
+  --gp-paper: #282d34;
+  --gp-ink: #dfe3e8;
+  --gp-markup: #f06a6a;
+}
+.gp-sheet-paper {
+  fill: var(--gp-paper);
+}
+.gp-sheet-ink {
+  stroke: var(--gp-ink);
+  stroke-width: 1.5;
+  fill: none;
+}
+.gp-sheet-ink-thin {
+  stroke-width: 1;
+}
+.gp-sheet-markup {
+  stroke: var(--gp-markup);
+  stroke-width: 1;
+  fill: none;
+}
+
+/*
+ * The view Display rows and Join behavior (display-and-joins.tsx): the contact shadow, the sun in
+ *    a fixed hue (a sun is yellow in either theme), the viewer's eye and north in the theme's colors.
+ */
+.gp-occlusion {
+  fill: var(--foreground);
+}
+.gp-sun {
+  fill: rgb(250 204 21);
+  stroke: rgb(202 138 4);
+  stroke-width: 0.75;
+}
+.gp-sun-ray {
+  stroke: rgb(202 138 4);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.gp-sun-link {
+  stroke: var(--muted-foreground);
+  stroke-width: 0.75;
+  stroke-dasharray: 2 2;
+}
+.gp-eye {
+  fill: var(--background);
+  stroke: var(--foreground);
+  stroke-width: 1;
+}
+.gp-eye-pupil {
+  fill: var(--foreground);
+}
+.gp-north {
+  fill: var(--foreground);
+  stroke: var(--foreground);
+  stroke-width: 0.75;
+  stroke-linejoin: round;
+}

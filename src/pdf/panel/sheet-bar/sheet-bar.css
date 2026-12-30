@@ -1,0 +1,402 @@
+/*
+ * The sheet bar (mockups/pdf-sheet-bar.html): a tile's band. The band draws the seam towards the
+ *    drawing; the grip lies over it. The body is the query container, not the root: the grip must
+ *    overhang the root onto the surface, in the tile's stacking order.
+ */
+.sheet-bar {
+  position: relative;
+  min-width: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 12px;
+  user-select: none;
+  --sheet-bar-inset-shadow: rgb(0 0 0 / 0.14);
+}
+.dark .sheet-bar {
+  --sheet-bar-inset-shadow: rgb(0 0 0 / 0.45);
+}
+/*
+ * An inset shadow on the edge towards the drawing (SHB17): over the list, whose dividers and items
+ *    paint backgrounds of their own, under the grip, and no target.
+ */
+.sheet-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+.sheet-bar[data-position="top"]::after {
+  box-shadow: inset 0 -8px 8px -8px var(--sheet-bar-inset-shadow);
+}
+.sheet-bar[data-position="bottom"]::after {
+  box-shadow: inset 0 8px 8px -8px var(--sheet-bar-inset-shadow);
+}
+.sheet-bar-body {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  container: sheet-bar / inline-size;
+}
+
+/*
+ * Keep thumbnail badges readable without a backdrop surface per badge in the scrolling band.
+ *    This limits compositing work over the canvases. The missing-UI browser reproduction still
+ *    needs a controlled device comparison; this is not a claim that blur was its sole cause.
+ */
+.sheet-bar [data-sheet-revision],
+.sheet-bar [data-sheet-hidden-badge],
+.sheet-bar [data-pdf-page-number],
+.sheet-bar [data-pdf-page-scale-chip],
+.sheet-bar [data-pdf-page-no-takeoff],
+.sheet-bar [data-sheet-badge],
+.sheet-bar [data-sheet-index] {
+  backdrop-filter: none;
+  background-color: color-mix(in oklab, var(--background) 95%, transparent);
+}
+
+/* Both ends: two lines of controls, one in a low bar. */
+.sheet-bar-end {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 3px 6px;
+}
+.sheet-bar-end[data-end="start"] {
+  border-right: 1px solid var(--border);
+}
+.sheet-bar-end[data-end="finish"] {
+  border-left: 1px solid var(--border);
+}
+.sheet-bar-line {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  min-width: 0;
+}
+.sheet-bar-line[data-end-line] {
+  justify-content: flex-end;
+}
+.sheet-bar[data-low="true"] .sheet-bar-end {
+  flex-direction: row;
+  align-items: center;
+  padding-block: 0;
+}
+.sheet-bar[data-low="true"] .sheet-bar-chips,
+.sheet-bar[data-low="true"] .sheet-bar-count {
+  display: none;
+}
+
+/*
+ * One width whatever the sheet: a width of its own would resize the list beside it on each sheet
+ *    as the view scrolls.
+ */
+.sheet-bar-current {
+  justify-content: space-between;
+  width: 96px;
+  padding-inline: 5px;
+  font-weight: 500;
+}
+.sheet-bar-count {
+  flex: 1;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The discipline chips: one line, as many lines as fit a wrapped bar. */
+.sheet-bar-chips {
+  display: flex;
+  gap: 2px;
+  max-width: 216px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.sheet-bar[data-flow="wrap"] .sheet-bar-chips {
+  flex-wrap: wrap;
+}
+.sheet-bar-chip {
+  flex: none;
+  height: 20px;
+  min-width: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  cursor: pointer;
+}
+.sheet-bar-chip:hover {
+  background: var(--accent);
+}
+.sheet-bar-chip[aria-pressed="true"] {
+  border-color: var(--info);
+  background: color-mix(in oklab, var(--info) 10%, transparent);
+}
+
+/*
+ * The chips and the Collections dropdown, which never scrolls with them: last in the row, beside
+ *    the navigation in a low bar (the chips drop out and this row is what stands in the end's row),
+ *    on a line of its own in a bar with the height (`sheetBarCollectionsPlace`). One element for
+ *    all three: changing place keeps an open flow.
+ */
+.sheet-bar-chip-row {
+  display: flex;
+  flex: 0 1 auto;
+  gap: 2px;
+  min-width: 0;
+  min-height: 0;
+}
+.sheet-bar[data-collections="line"] .sheet-bar-chip-row {
+  flex-direction: column;
+  gap: 3px;
+}
+.sheet-bar .collection-trigger {
+  align-self: flex-start;
+  height: 20px;
+  padding-block: 0;
+}
+.sheet-bar[data-collections="line"] .collection-trigger {
+  max-width: 216px;
+}
+
+/* The search field; a div, as `SectionToolbarSearch`: the app's `label` rule would push the input. */
+.sheet-bar-search {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 132px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--muted-foreground);
+  user-select: text;
+}
+.sheet-bar-search:focus-within {
+  border-color: var(--ring);
+  color: var(--foreground);
+}
+.sheet-bar-search svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.sheet-bar-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--foreground);
+  font-size: 12px;
+}
+.sheet-bar-search input::placeholder {
+  color: var(--muted-foreground);
+}
+
+.sheet-bar-filter {
+  position: relative;
+}
+.sheet-bar-filter-count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--info);
+  color: white;
+  font-size: 9px;
+  line-height: 13px;
+  text-align: center;
+}
+.sheet-bar-filters-count {
+  padding: 6px 10px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-bar-narrow-only {
+  display: none;
+}
+@container sheet-bar (max-width: 640px) {
+  .sheet-bar-chips,
+  .sheet-bar-search,
+  .sheet-bar-count {
+    display: none;
+  }
+  .sheet-bar-narrow-only {
+    display: inline-flex;
+  }
+  /* Narrow, the dropdown is in Filter; one on keeps its name here: the list is short for a reason. */
+  .sheet-bar-chip-row:not([data-on="true"]) {
+    display: none;
+  }
+}
+
+/* The list. Rows stand centred in a line, as high as the line lets them (`itemBarLinePitch`). */
+.sheet-bar-list {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  user-select: none;
+}
+.sheet-bar-list [data-item-view="compact"] [data-list-drag-row],
+.sheet-bar-list [data-item-view="list"] [data-list-drag-row] {
+  display: flex;
+  align-items: center;
+}
+.sheet-bar-list [data-item-view="compact"] [data-list-drag-row] > *,
+.sheet-bar-list [data-item-view="list"] [data-list-drag-row] > * {
+  flex: 1;
+  min-width: 0;
+}
+.sheet-bar-list [data-item-view="compact"] button[aria-pressed] {
+  padding-block: 0;
+}
+.sheet-bar-list [data-item-view="list"] button[aria-pressed] {
+  padding-block: 3px;
+}
+/* A row of pictures keeps no column for its check: it stands over the picture on hover. */
+.sheet-bar-list [data-item-view="list"] [data-tree-row-lead] {
+  position: absolute;
+  left: 4px;
+  z-index: 1;
+}
+/* A compact sheet is its number and title, on a line too short for the rest (the tooltip has it). */
+.sheet-bar-list [data-item-view="compact"] [data-sheet-row] [data-sheet-issue],
+.sheet-bar-list [data-item-view="compact"] [data-sheet-row] [data-pdf-page-scale],
+.sheet-bar-list [data-item-view="compact"] [data-sheet-row] [data-pdf-page-no-takeoff] {
+  display: none;
+}
+.sheet-bar-list [data-item-view="compact"] [data-pdf-page-label],
+.sheet-bar-list [data-item-view="compact"] [data-sheet-title] {
+  font-size: 12px;
+  line-height: 16px;
+}
+/* The current tile's ring inside its box, as the mockup's border: outside, it meets the caption. */
+.sheet-bar-list [data-item-tile] [data-current] {
+  outline-offset: -2px;
+}
+/* Tiny's line is two lines of text high, with no room for padding. */
+.sheet-bar-list [data-item-view="list"][data-item-view-size="tiny"] button[aria-pressed] {
+  padding-block: 0;
+}
+.sheet-bar-list [data-item-view="list"] [data-pdf-page-label] {
+  font-size: 12px;
+  line-height: 16px;
+}
+.sheet-bar-list [data-item-view="list"] [data-sheet-title],
+.sheet-bar-list [data-item-view="list"] [data-sheet-issue] {
+  font-size: 11px;
+  line-height: 14px;
+}
+/* No third line in a bar's row: the tooltip and the Inspect card have the narrative. */
+.sheet-bar-list [data-sheet-narrative] {
+  display: none;
+}
+
+/* A discipline's slim divider (SHB12): its cell is `ItemView`'s. */
+.sheet-bar-divider {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+  cursor: pointer;
+}
+.sheet-bar-divider:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.sheet-bar-divider svg {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.12s;
+}
+.sheet-bar-divider[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+
+/*
+ * The edge towards the drawing: over the seam, on top of what the surface holds (the action bar),
+ *    and over the inset shadow of `.sheet-bar::after` (20).
+ */
+.sheet-bar-grip {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 21;
+  height: 7px;
+  outline: none;
+  cursor: row-resize;
+  touch-action: none;
+}
+.sheet-bar[data-position="top"] .sheet-bar-grip {
+  bottom: -4px;
+}
+.sheet-bar[data-position="bottom"] .sheet-bar-grip {
+  top: -4px;
+}
+/*
+ * A finger's target; the band is a place to scroll, so only the overhang grows and the line stays
+ *    on the seam.
+ */
+@media (pointer: coarse) {
+  .sheet-bar-grip {
+    height: 22px;
+  }
+  .sheet-bar[data-position="top"] .sheet-bar-grip {
+    bottom: -18px;
+  }
+  .sheet-bar[data-position="bottom"] .sheet-bar-grip {
+    top: -18px;
+  }
+  .sheet-bar[data-position="top"] .sheet-bar-grip::before {
+    top: 4px;
+    translate: none;
+  }
+  .sheet-bar[data-position="bottom"] .sheet-bar-grip::before {
+    top: 17px;
+    translate: none;
+  }
+}
+html[data-pointer-kind="touch"] .sheet-bar-grip {
+  height: 22px;
+}
+html[data-pointer-kind="touch"] .sheet-bar[data-position="top"] .sheet-bar-grip {
+  bottom: -18px;
+}
+html[data-pointer-kind="touch"] .sheet-bar[data-position="bottom"] .sheet-bar-grip {
+  top: -18px;
+}
+html[data-pointer-kind="touch"] .sheet-bar[data-position="top"] .sheet-bar-grip::before {
+  top: 4px;
+  translate: none;
+}
+html[data-pointer-kind="touch"] .sheet-bar[data-position="bottom"] .sheet-bar-grip::before {
+  top: 17px;
+  translate: none;
+}

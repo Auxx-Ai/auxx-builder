@@ -1,0 +1,102 @@
+diff --git a/dist/events-21d8cd92.cjs.dev.js b/dist/events-21d8cd92.cjs.dev.js
+index 9b43bdf7d5f4e4fa58d53e0a53954d3595569459..a07ecf160154ac52bd108990531255f14bbb3abc 100644
+--- a/dist/events-21d8cd92.cjs.dev.js
++++ b/dist/events-21d8cd92.cjs.dev.js
+@@ -146,6 +146,11 @@ const ErrorBoundary = /* @__PURE__ */(_ErrorBoundary => (_ErrorBoundary = class
+ }, _ErrorBoundary.getDerivedStateFromError = () => ({
+   error: true
+ }), _ErrorBoundary))();
++// Patched (tile windows): a canvas of another window of the same renderer (a tile window the app
++// renders into) is not an instance of this window's HTMLCanvasElement; recognised by its node name.
++function isCanvasElement(node) {
++  return !!node && node.nodeType === 1 && node.nodeName === 'CANVAS';
++}
+ function calculateDpr(dpr) {
+   var _window$devicePixelRa;
+   // Err on the side of progress by assuming 2x dpr if we can't detect it
+@@ -1224,7 +1229,7 @@ const createStore = (invalidate, advance) => {
+       // Update camera & renderer
+       updateCamera(camera, size);
+       if (viewport.dpr > 0) gl.setPixelRatio(viewport.dpr);
+-      const updateStyle = typeof HTMLCanvasElement !== 'undefined' && gl.domElement instanceof HTMLCanvasElement;
++      const updateStyle = isCanvasElement(gl.domElement);
+       gl.setSize(size.width, size.height, updateStyle);
+     }
+ 
+@@ -1402,7 +1407,7 @@ function createRenderer(canvas, gl) {
+   });
+ }
+ function computeInitialSize(canvas, size) {
+-  if (!size && typeof HTMLCanvasElement !== 'undefined' && canvas instanceof HTMLCanvasElement && canvas.parentElement) {
++  if (!size && isCanvasElement(canvas) && canvas.parentElement) {
+     const {
+       width,
+       height,
+diff --git a/dist/events-9ce18a08.esm.js b/dist/events-9ce18a08.esm.js
+index ea6b4c903fe1a45092eca8440397ebcef2de7341..90b87265e051c9bbc6c2ab62624f221387cf42eb 100644
+--- a/dist/events-9ce18a08.esm.js
++++ b/dist/events-9ce18a08.esm.js
+@@ -121,6 +121,11 @@ const ErrorBoundary = /* @__PURE__ */(_ErrorBoundary => (_ErrorBoundary = class
+ }, _ErrorBoundary.getDerivedStateFromError = () => ({
+   error: true
+ }), _ErrorBoundary))();
++// Patched (tile windows): a canvas of another window of the same renderer (a tile window the app
++// renders into) is not an instance of this window's HTMLCanvasElement; recognised by its node name.
++function isCanvasElement(node) {
++  return !!node && node.nodeType === 1 && node.nodeName === 'CANVAS';
++}
+ function calculateDpr(dpr) {
+   var _window$devicePixelRa;
+   // Err on the side of progress by assuming 2x dpr if we can't detect it
+@@ -1199,7 +1204,7 @@ const createStore = (invalidate, advance) => {
+       // Update camera & renderer
+       updateCamera(camera, size);
+       if (viewport.dpr > 0) gl.setPixelRatio(viewport.dpr);
+-      const updateStyle = typeof HTMLCanvasElement !== 'undefined' && gl.domElement instanceof HTMLCanvasElement;
++      const updateStyle = isCanvasElement(gl.domElement);
+       gl.setSize(size.width, size.height, updateStyle);
+     }
+ 
+@@ -1377,7 +1382,7 @@ function createRenderer(canvas, gl) {
+   });
+ }
+ function computeInitialSize(canvas, size) {
+-  if (!size && typeof HTMLCanvasElement !== 'undefined' && canvas instanceof HTMLCanvasElement && canvas.parentElement) {
++  if (!size && isCanvasElement(canvas) && canvas.parentElement) {
+     const {
+       width,
+       height,
+diff --git a/dist/events-a816cbab.cjs.prod.js b/dist/events-a816cbab.cjs.prod.js
+index c26a227f3264c978f78d2ab7a7231ce943fe911f..6309b281a5dc955da407d4f3baf070eb3aec47fe 100644
+--- a/dist/events-a816cbab.cjs.prod.js
++++ b/dist/events-a816cbab.cjs.prod.js
+@@ -146,6 +146,11 @@ const ErrorBoundary = /* @__PURE__ */(_ErrorBoundary => (_ErrorBoundary = class
+ }, _ErrorBoundary.getDerivedStateFromError = () => ({
+   error: true
+ }), _ErrorBoundary))();
++// Patched (tile windows): a canvas of another window of the same renderer (a tile window the app
++// renders into) is not an instance of this window's HTMLCanvasElement; recognised by its node name.
++function isCanvasElement(node) {
++  return !!node && node.nodeType === 1 && node.nodeName === 'CANVAS';
++}
+ function calculateDpr(dpr) {
+   var _window$devicePixelRa;
+   // Err on the side of progress by assuming 2x dpr if we can't detect it
+@@ -1224,7 +1229,7 @@ const createStore = (invalidate, advance) => {
+       // Update camera & renderer
+       updateCamera(camera, size);
+       if (viewport.dpr > 0) gl.setPixelRatio(viewport.dpr);
+-      const updateStyle = typeof HTMLCanvasElement !== 'undefined' && gl.domElement instanceof HTMLCanvasElement;
++      const updateStyle = isCanvasElement(gl.domElement);
+       gl.setSize(size.width, size.height, updateStyle);
+     }
+ 
+@@ -1402,7 +1407,7 @@ function createRenderer(canvas, gl) {
+   });
+ }
+ function computeInitialSize(canvas, size) {
+-  if (!size && typeof HTMLCanvasElement !== 'undefined' && canvas instanceof HTMLCanvasElement && canvas.parentElement) {
++  if (!size && isCanvasElement(canvas) && canvas.parentElement) {
+     const {
+       width,
+       height,
