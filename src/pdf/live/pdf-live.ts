@@ -36,6 +36,7 @@ import {
   type PresencePeer,
 } from '../../live/presence/store'
 import type { LiveGeneration, LivePeer } from '../../live/protocol'
+import { releaseOrder } from '../../live/release-order'
 import type { LiveResync } from '../../live/replay/resync-guard'
 import { ReplaySession } from '../../live/replay/session'
 import type {
@@ -70,11 +71,10 @@ const FINAL_SAVE_WAIT_MS = 10_000
 
 /** The tab's generation (LD7): the PDF schema and the app build. */
 export function pdfGeneration(): LiveGeneration {
-  const builtAt = Number(import.meta.env?.VITE_AUXX_BUILT_AT ?? 0)
   return {
     schema: PDF_SCHEMA_VERSION,
     build: APP_VERSION,
-    builtAt: Number.isFinite(builtAt) ? builtAt : 0,
+    builtAt: releaseOrder(APP_VERSION),
   }
 }
 

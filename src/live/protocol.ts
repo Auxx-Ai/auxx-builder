@@ -52,7 +52,7 @@ export interface LiveGeneration {
   schema: number
   /** The app build (its version or commit). */
   build: string
-  /** Milliseconds since the epoch the build was made. */
+  /** Orders builds of one schema: the release version (`releaseOrder`), not a time. */
   builtAt: number
 }
 

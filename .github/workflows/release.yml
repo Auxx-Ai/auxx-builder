@@ -3,7 +3,7 @@ name: Release
 # DRAFT release for a maintainer to test and publish. A platform whose signing credentials are
 # missing fails and is left out; nothing unsigned ever reaches a release.
 #
-# Run by hand from a branch, it builds unsigned installers to try out, kept as workflow artifacts.
+# tag.yml makes the tag and starts this workflow on it. Run by hand from a branch, it builds unsigned installers to try out, kept as workflow artifacts.
 # Such a run has no access to the signing credentials: they belong to the `release` environment,
 # which only a tag uses. It never runs for pull requests.
 on:

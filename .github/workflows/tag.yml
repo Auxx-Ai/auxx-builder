@@ -1,0 +1,40 @@
+name: Tag
+# Once a new version is merged, tags it and starts the Release workflow on that tag, which signs the
+# installers and drafts the release. Off until the repository variable RELEASES_ENABLED is `true`.
+# Run by hand from main, it does the same for the version that is there.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tag
+  cancel-in-progress: false
+jobs:
+  tag:
+    if: vars.RELEASES_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          tag="v$(node -p "require('./package.json').version")"
+          existing=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq '.[].ref')
+          if grep -qxF "refs/tags/$tag" <<< "$existing"; then
+            echo "$tag exists; nothing to release."
+            exit 0
+          fi
+          gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" --silent
+          # A tag made with this token starts no workflow by itself; this does.
+          gh workflow run release.yml --ref "$tag"
+          echo "Tagged $tag and started its release." >> "$GITHUB_STEP_SUMMARY"

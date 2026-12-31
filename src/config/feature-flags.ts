@@ -22,10 +22,10 @@ export const FEATURE_FLAGS = Object.freeze({
   liveProject: false,
   /**
    * Live design editing by replay: a cloud design opens a replay session in its room, so everyone
-   * in the organization edits it at once, with presence. Off until the staging trial;
-   * `?flags=liveDesign`.
+   * in the organization edits it at once, with presence. On since December 30, 2026 (owner
+   * decision); `?flags=-liveDesign` turns it off in the browser.
    */
-  liveDesign: false,
+  liveDesign: true,
   /**
    * Live editing of an Auxx PDF document by replay on the same engine: a cloud PDF opens a replay
    * session in its room (`src/pdf/live/use-pdf-live.ts`). Off until its trial; `?flags=livePdf`.
