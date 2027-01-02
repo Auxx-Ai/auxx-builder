@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { setFeatureFlag } from '../../config/feature-flags'
 import { sourceExtensions } from '../../import/registry'
 import { TAKEOFF_SOURCES } from '../../import/takeoff-sources'
 import {
@@ -17,6 +18,8 @@ import {
   refusedMessage,
   TAKEOFF_PROJECT_EXTENSIONS,
 } from './rules'
+
+afterEach(() => setFeatureFlag('ifcImport', undefined))
 
 const file = (name: string, type = '') => ({ name, type })
 
@@ -175,6 +178,18 @@ describe('the enter/leave count', () => {
     expect(fileDropKind({ name: 'points', type: 'text/csv' })).toBe('csv')
     expect(guessDrag(['text/csv'])).toEqual(['csv'])
     expect(dragMayFit(['pdf', 'image'], ['csv'])).toBe(false)
+  })
+})
+
+describe('IFC files', () => {
+  it('are a kind of their own only while the import is on, listed with no type in a drag', () => {
+    const names = ['Tower.IFC', 'tower.ifczip']
+    setFeatureFlag('ifcImport', false)
+    for (const name of names) expect(fileDropKind(file(name)), name).toBeNull()
+    setFeatureFlag('ifcImport', true)
+    for (const name of names) expect(fileDropKind(file(name)), name).toBe('ifc')
+    expect(fileDropKind(file('tower.ifcxml'))).toBeNull()
+    expect(dragMayFit(['ifc'], guessDrag(['']))).toBe(true)
   })
 })
 

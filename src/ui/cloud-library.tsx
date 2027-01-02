@@ -64,6 +64,7 @@ import {
 } from './library-places'
 import { FamilyDocumentIcon } from './family-document-icon'
 import type { RowBusyMap } from './row-busy'
+import { canWriteCloud } from './cloud-write-targets'
 
 type CloudDocument = CloudOrganizationListing['documents'][number]
 type CloudFolder = CloudOrganizationListing['folders'][number]
@@ -84,19 +85,7 @@ export function useCloudChanges(cloud: CloudDocuments | undefined, active: boole
   return changes
 }
 
-/**
- * Members and above write (C3); viewers open and download. An Estimator (PA13) writes the kinds
- * the cloud's `mayWrite` gives it: with `kind` (and `cloud`) the rule for that kind, without it
- * (folders, a choice of documents) members and above only.
- */
-export const canWriteCloud = (
-  role: Role,
-  kind?: string,
-  cloud?: Pick<CloudDocuments, 'mayWrite'> | null,
-): boolean =>
-  kind !== undefined && cloud?.mayWrite
-    ? cloud.mayWrite(role, kind)
-    : role === 'member' || role === 'admin' || role === 'owner'
+export { canWriteCloud }
 /**
  * Creating, renaming and deleting the organization's folders: members and above, and an Estimator,
  * as the server's `refuseNonWriter`.

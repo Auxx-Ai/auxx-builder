@@ -56,6 +56,11 @@ export interface AssetDesign {
     materials?: Record<string, { name: string; appearance?: { textureAssetId?: string } }>
     imageTypes?: Record<string, { assetId: string; fileName: string }>
   }
+  /** What IFC imports kept beside the records (`IfcImport.properties`, `baseline`). */
+  ifcImports?: Record<
+    string,
+    { fileName: string; properties?: readonly string[]; baseline?: readonly string[] }
+  >
   familyDocument?: {
     familyId: string
     published?: { package: { assetIds: readonly string[] } }
@@ -173,6 +178,21 @@ function cadDrawingsOf(document: AssetDesign): CadDrawingAsset[] {
   return found
 }
 
+/** The files each IFC import names, and what they hold. Read defensively, as `xrefAssetIdsOf`. */
+const ifcFilesOf = (document: AssetDesign): { id: string; name: string }[] =>
+  Object.values(document.ifcImports ?? {}).flatMap((each) =>
+    [
+      { ids: each?.properties as unknown, holds: 'properties' },
+      { ids: each?.baseline as unknown, holds: 'imported state' },
+    ].flatMap(({ ids, holds }) =>
+      Array.isArray(ids)
+        ? (ids as unknown[]).flatMap((id) =>
+            typeof id === 'string' && id ? [{ id, name: `${each.fileName} (${holds})` }] : [],
+          )
+        : [],
+    ),
+  )
+
 /** The files the design's records name, without its links' snapshots. */
 function recordAssetIdsOf(document: AssetDesign): string[] {
   const ids = new Set<string>()
@@ -204,6 +224,8 @@ function recordAssetIdsOf(document: AssetDesign): string[] {
   // Design step `cad-drawings`: each CAD drawing's `.dwg` or CAD content asset (a CAD underlay's is
   // listed with the underlays).
   for (const drawing of cadDrawingsOf(document)) ids.add(drawing.asset.id)
+  // Design steps `ifc-properties` and `ifc-import-baseline`: what each IFC import kept.
+  for (const { id } of ifcFilesOf(document)) ids.add(id)
   // Schema `FAMILY_PACKAGES_SCHEMA`: the meshes and textures of a family document's published
   // snapshot, which may no longer be in its working family.
   const snapshotAssets = document.familyDocument?.published?.package.assetIds
@@ -248,6 +270,7 @@ export function assetNameOf(document: AssetDesign, id: string): string | undefin
     if (part.assetId === id) return `${part.name || 'Image'} (${family})`
   for (const drawing of cadDrawingsOf(document))
     if (drawing.asset.id === id) return drawing.fileName
+  for (const file of ifcFilesOf(document)) if (file.id === id) return file.name
   for (const link of linksOf(document))
     if (link.snapshotAssetId === id) return `${link.sourceName || 'Linked design'} (link)`
   return undefined

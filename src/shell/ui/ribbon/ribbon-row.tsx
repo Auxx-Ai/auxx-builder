@@ -274,6 +274,7 @@ export function RibbonRow({
           <>
             <DocumentCrumb title={title} />
             {title?.people}
+            {title?.share}
             {embed?.connected && <EmbedExpansion embed={embed} />}
           </>
         }

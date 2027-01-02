@@ -5,6 +5,7 @@
  */
 import { hasSlopeAbove, isSlope } from './slab-edge-planes'
 import {
+  hasSquareEdges,
   slabInsideCornerProblem,
   slabLayerShape,
   slabLayerSoffit,
@@ -86,6 +87,15 @@ export function slabLayerInputs(
               holeEdges: input.holeEdges.map((hole) => hole?.map((edge) => layerEdge(edge, shift))),
             }
           : {}),
+        // A slope arrow's plane moves along its normal too.
+        ...(input.plane
+          ? {
+              plane: {
+                ...input.plane,
+                c: input.plane.c + shift * Math.hypot(input.plane.a, input.plane.b, 1),
+              },
+            }
+          : {}),
         // A shaped floor: the layers above the variable one follow the top, it takes up the
         // heights over a flat underside, the layers below it are flat (`slabLayerShape`).
         // A slab whose layers stack up counts its variable layer from the reference, the bottom
@@ -94,9 +104,9 @@ export function slabLayerInputs(
         // Soffit regions: the soffit layer thickens, the layers below it follow the soffit
         // (`slabLayerSoffit`).
         ...slabLayerSoffit(input, index),
-        // A rafter cut: each layer is cut by the whole slab's cut, so it knows the thickness of the
-        // layers on either side of it.
-        ...(input.rafterCut && input.rafterCut !== 'plumb'
+        // A rafter cut and edges square to the slope: each layer is cut by the whole slab's cut, so
+        // it knows the thickness of the layers on either side of it.
+        ...((input.rafterCut && input.rafterCut !== 'plumb') || hasSquareEdges(input)
           ? upward
             ? {
                 rafterCutBelowMm: depth,

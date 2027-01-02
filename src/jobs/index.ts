@@ -31,6 +31,7 @@ export {
 } from './protocol'
 export { type JobRegistration, JobRegistry, jobRegistry, registerJobKind } from './registry'
 export { serveJobs } from './serve'
+export { announcingEnd, watchedWorker } from './worker-end'
 export type {
   JobContext,
   JobHandler,

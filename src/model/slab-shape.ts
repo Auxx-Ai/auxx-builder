@@ -65,6 +65,12 @@ export interface SlopeEdge {
    * break and slopes above it (a half-hip).
    */
   aboveSlopeRadians?: number
+  /**
+   * Design step `square-slab-edges`, roofs and floors: this edge's face stands square to the sloped
+   * surface instead of plumb. The edge line is the top one. Absent: the roof's rafter cut at an
+   * eave, else plumb.
+   */
+  cut?: 'square'
 }
 export type SlopeEdges = Record<string, SlopeEdge>
 export const SLOPE_EDGE_KEYS = keysOf<SlopeEdge>()([
@@ -75,6 +81,7 @@ export const SLOPE_EDGE_KEYS = keysOf<SlopeEdge>()([
   'sides',
   'returns',
   'aboveSlopeRadians',
+  'cut',
 ])
 /**
  * A floor's slope arrow (schema 83): drawn in Edit boundary from tail to head, it tilts the whole

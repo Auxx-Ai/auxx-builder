@@ -732,7 +732,7 @@ describe('polyline, polygon and cloud', () => {
     expect(commits[0].geometry.arcLengthMm).toBeGreaterThan(0)
   })
 
-  it('draws a cloud around the box of a finger’s first drag, one side with a mouse', () => {
+  it('draws a cloud around the box of the first drag, one side along a line or after a point', () => {
     const { context, at } = setup()
     const drag = (pointerType: string | undefined, to: { x: number; y: number }) => {
       const pointer = (p: { x: number; y: number }) => ({
@@ -749,20 +749,34 @@ describe('polyline, polygon and cloud', () => {
         context,
       )
     }
-    const boxed = drag('touch', { x: 70, y: 50 })
-    if (boxed.commits[0]?.kind !== 'cloud') throw new Error('no cloud')
-    expect(boxed.commits[0].geometry.points).toEqual([
-      { x: 10, y: 10 },
-      { x: 70, y: 10 },
-      { x: 70, y: 50 },
-      { x: 10, y: 50 },
-    ])
-    expect(boxed.tool.busy(boxed.state)).toBe(false)
-    // Along a line, and with a mouse, the drag stays one side of a cloud still open.
-    for (const side of [drag('touch', { x: 70, y: 10 }), drag(undefined, { x: 70, y: 50 })]) {
+    for (const pointerType of ['touch', undefined]) {
+      const boxed = drag(pointerType, { x: 70, y: 50 })
+      if (boxed.commits[0]?.kind !== 'cloud') throw new Error('no cloud')
+      expect(boxed.commits[0].geometry.points, pointerType).toEqual([
+        { x: 10, y: 10 },
+        { x: 70, y: 10 },
+        { x: 70, y: 50 },
+        { x: 10, y: 50 },
+      ])
+      expect(boxed.tool.busy(boxed.state)).toBe(false)
+      // Along a line the drag stays one side of a cloud still open.
+      const side = drag(pointerType, { x: 70, y: 10 })
       expect(side.commits).toHaveLength(0)
       expect(side.tool.busy(side.state)).toBe(true)
     }
+    // After a placed point a drag adds to that cloud's outline, no box.
+    const later = run(
+      'cloud',
+      [
+        { type: 'click', pointer: at({ x: 10, y: 10 }) },
+        { type: 'drag-start', pointer: at({ x: 60, y: 10 }) },
+        { type: 'drag', pointer: at({ x: 60, y: 60 }) },
+        { type: 'drag-end', pointer: at({ x: 60, y: 60 }) },
+      ],
+      context,
+    )
+    expect(later.commits).toHaveLength(0)
+    expect(later.tool.busy(later.state)).toBe(true)
   })
 
   it('keeps a cloud of two points open and says why on Enter', () => {

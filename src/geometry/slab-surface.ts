@@ -41,6 +41,7 @@
  * (`shape.variableLayer`). Every accessor below reads the TIN the same way it reads the envelope,
  * so readers need no branch.
  */
+import { traceRegions } from './slab-regions'
 import type { Region } from './topology'
 import { boxBuckets, boxCandidates, type BoxBuckets } from './box-buckets'
 import {
@@ -68,7 +69,6 @@ import {
   locatePointInPolygon,
   orientation,
   perpendicular,
-  pointInPolygon,
   pointSegmentDistance,
   samePoint,
   signedArea,
@@ -94,6 +94,13 @@ import {
   solidPartition,
   weldMesh,
 } from './slab-surface-rafter-cut'
+import {
+  hasSquareEdges,
+  squareFaceOf,
+  type SquareSlab,
+  squareSlab,
+  squareVolumeBelow,
+} from './slab-surface-square-edges'
 import { weldCells } from './slab-cell-weld'
 import { expandedOutline } from './slab-outline'
 import {
@@ -125,6 +132,7 @@ import {
 
 export { weldCells } from './slab-cell-weld'
 export { ABOVE_MARK, planeZ } from './slab-edge-planes'
+export { closedMeshSection, hasSquareEdges, isSquareEdge } from './slab-surface-square-edges'
 export type { InsideCornerProblem } from './slab-inside-corners'
 export {
   joinedFaceAt,
@@ -158,6 +166,12 @@ export interface SlabEdgeInput {
    * `slopeRadians` is upright up to there. Not read on a floor.
    */
   above?: { slopeRadians: number; atMm: number }
+  /**
+   * The edge's face stands square to the slope instead of plumb, over the whole thickness: any edge
+   * of the outline of a slab with one sloped plane, an eave where there are several; upright without
+   * effect elsewhere. It goes before `rafterCut`, and is read by the same (`slab-surface-square-edges.ts`).
+   */
+  cut?: 'square'
 }
 
 import type { SlabCutOperations } from './slab-cut-operations'
@@ -451,6 +465,8 @@ export interface Prepared {
   eaves?: Map<number, EaveCut>
   /** The partitions the solid reads where a rafter cut changes a side (`solidPartition`). */
   cutPartitions?: Partial<Record<Side, Partition>>
+  /** The solid of one sloped plane with square edges, null without one (`squareSlab`). */
+  square?: SquareSlab | null
 }
 
 /** Derived plan data of a prepared slab, reused by every query. */
@@ -1204,75 +1220,6 @@ export const slabUndersideAt = (input: SlabSurfaceInput, p: Point2): number | nu
 // Faces
 // ---------------------------------------------------------------------------------------------
 
-function dropCollinear(points: Point2[]): Point2[] {
-  const result = [...points]
-  for (let index = 0; result.length > 3 && index < result.length; ) {
-    const n = result.length
-    if (
-      orientation(result[(index - 1 + n) % n], result[(index + 1) % n], result[index], EPS) === 0
-    ) {
-      result.splice(index, 1)
-      index = Math.max(0, index - 1)
-    } else index += 1
-  }
-  return result
-}
-
-/** The outline of a set of cells: shells counterclockwise with their holes clockwise. */
-function traceRegions(points: Point2[], rings: number[][]): Region[] {
-  if (rings.length === 1 && rings[0].length === 3) {
-    // One triangle (most faces of a TIN): its own outline, as the trace below finds it.
-    const shell = ringPoints(points, rings[0])
-    const areaMm2 = signedArea(shell)
-    return areaMm2 > 0 ? [{ shell, holes: [], areaMm2 }] : []
-  }
-  const directed = new Map<string, [number, number]>()
-  for (const ring of rings)
-    for (let index = 0; index < ring.length; index += 1) {
-      const u = ring[index],
-        v = ring[(index + 1) % ring.length]
-      if (!directed.delete(`${v}:${u}`)) directed.set(`${u}:${v}`, [u, v])
-    }
-  const leaving = new Map<number, number[]>()
-  for (const [u, v] of directed.values()) {
-    const list = leaving.get(u)
-    if (list) list.push(v)
-    else leaving.set(u, [v])
-  }
-  const shells: Point2[][] = [],
-    holes: Point2[][] = []
-  for (const [start, ends] of leaving)
-    while (ends.length) {
-      const loop = [start]
-      let current = ends.pop() as number
-      while (current !== start) {
-        loop.push(current)
-        const next = leaving.get(current)?.pop()
-        if (next === undefined) break
-        current = next
-      }
-      const outline = dropCollinear(ringPoints(points, loop))
-      if (outline.length < 3) continue
-      if (signedArea(outline) > 0) shells.push(outline)
-      else holes.push(outline)
-    }
-  const regions: Region[] = shells.map((shell) => ({
-    shell,
-    holes: [],
-    areaMm2: signedArea(shell),
-  }))
-  for (const hole of holes) {
-    const probe = { x: (hole[0].x + hole[1].x) / 2, y: (hole[0].y + hole[1].y) / 2 }
-    const owner =
-      regions.find((region) => locatePointInPolygon(probe, region.shell, EPS) === 'inside') ??
-      regions.find((region) => pointInPolygon(hole[0], region.shell))
-    if (!owner) continue
-    owner.holes.push(hole)
-    owner.areaMm2 += signedArea(hole)
-  }
-  return regions.sort((p, q) => q.areaMm2 - p.areaMm2)
-}
-
 function facesOf(prepared: Prepared, side: Side): SlabFace[] {
   const cached = prepared.faces[side]
   if (cached) return cached
@@ -1491,6 +1438,7 @@ export function slabFaceLines(
   const eaves = [...groups.values()].some((group) => group.kind === 'eave')
     ? eaveCuts(prepared, input)
     : null
+  const square = hasSquareEdges(input) ? squareSlab(prepared, input) : null
   const sorted = [...groups.values()].sort(
     (p, q) => p.order[0] - q.order[0] || p.order[1] - q.order[1] || p.order[2] - q.order[2],
   )
@@ -1510,6 +1458,10 @@ export function slabFaceLines(
       if (group.edge !== undefined) line.edge = group.edge
       const eave = group.kind === 'eave' && group.edge !== undefined ? eaves?.get(group.edge) : null
       if (eave) line.cutFace = cutFaceOf(eave, segment.a, segment.b)
+      else if (square && group.edge !== undefined) {
+        const face = squareFaceOf(square, group.edge, segment.a, segment.b)
+        if (face) line.cutFace = face
+      }
       lines.push(line)
     })
   return lines
@@ -1957,6 +1909,8 @@ function solidBetween(prepared: Prepared, upper: Partition, lower: Partition): S
 export function slabMesh(input: SlabSurfaceInput): SlabMesh {
   const prepared = prepare(input)
   if (!prepared.usable || !(input.thicknessMm > 0)) return { positions: [], indices: [] }
+  const square = squareSlab(prepared, input)
+  if (square) return input.cuts ? input.cuts.subtractMesh(square.mesh) : square.mesh
   // `solidPartition` is the side itself unless a rafter cut changes it.
   const solid = solidBetween(
     prepared,
@@ -2002,13 +1956,16 @@ export function slabVolumeBelow(
   const key = `${side}:${floorMm}`
   let mesh = prepared.volumes?.get(key)
   if (!mesh) {
+    const square = squareSlab(prepared, input)
     mesh = !(floorMm < surfaceRange(prepared, side).minMm)
       ? { positions: [], indices: [] }
-      : solidBetween(
-          prepared,
-          solidPartition(prepared, input, side),
-          buildPartition(prepared, [flatPlane(floorMm)]),
-        )
+      : square
+        ? squareVolumeBelow(square, side === sideOf(prepared, 'top'), floorMm)
+        : solidBetween(
+            prepared,
+            solidPartition(prepared, input, side),
+            buildPartition(prepared, [flatPlane(floorMm)]),
+          )
     prepared.volumes ??= new Map()
     if (prepared.volumes.size >= VOLUMES_KEPT) prepared.volumes.clear()
     prepared.volumes.set(key, mesh)

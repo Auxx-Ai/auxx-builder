@@ -276,6 +276,11 @@ const CANCEL_TEXT: Readonly<
     title: 'Cancel importing Revit files?',
     description: 'Files not imported yet will not be added. Files already imported stay.',
   },
+  ifc: {
+    label: 'Cancel importing',
+    title: 'Cancel importing IFC files?',
+    description: 'Files not imported yet will not be added. Files already imported stay.',
+  },
   mixed: {
     label: 'Cancel background work',
     title: 'Cancel background work?',

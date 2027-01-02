@@ -472,6 +472,11 @@ describe('title (FLT13)', () => {
       [files('done', 'cancelled'), 'Revit import'],
       [files('attention', 'done'), 'Revit import · 1 needs a look'],
       [files('attention', 'failed'), 'Revit import · 2 need a look'],
+      [[{ kind: 'ifc-import', state: 'running' }], 'Importing IFC file'],
+      [
+        [...files('running'), { kind: 'ifc-import', state: 'waiting' }],
+        'Working in the background',
+      ],
       [[...files('waiting'), row({ state: 'done' })], 'Working in the background'],
       [[...files('done'), row({ state: 'attention' })], 'Finished; some to check'],
       [[...files('done'), row({ state: 'done' })], 'Finished'],

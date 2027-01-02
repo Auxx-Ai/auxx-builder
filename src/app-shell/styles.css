@@ -894,29 +894,6 @@ section + section {
 .panel-empty h3 {
   color: #3e4f65;
 }
-.tree-section h3 {
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  color: #7a8696;
-  font-size: 10px;
-}
-.tree-section {
-  margin: 16px 0;
-}
-.issue {
-  margin: 6px 0;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-}
-.issue.collision,
-.issue.height {
-  border-color: #eed6b8;
-  background: #fffaf3;
-}
-.issue button {
-  font-size: 11px;
-  line-height: 1.6;
-}
 .template-diagram {
   display: block;
   width: 100%;

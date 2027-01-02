@@ -13,7 +13,7 @@
  */
 import { LIBRARY_GUIDE } from '../../config/app-edition'
 import { Check, Eye, EyeOff, Plus, RotateCcw, Trash2 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   addProjectGuideEntry,
   editProjectGuideEntry,
@@ -44,29 +44,7 @@ import { GuideEntryInspector } from '../guide-editor/guide-inspector'
 import { type GuideLayerEditor, renameInputPatch } from '../guide-editor/layer-editor'
 import { useProjectData } from '../project-shell'
 import { changesText, withProjectGuideState, workspaceUpdatedText } from './project-guides'
-import {
-  closeProjectGuide,
-  registerProjectGuideHost,
-  useProjectEdit,
-  useProjectGuideRequest,
-  useProjectGuides,
-} from './use-project-guides'
-
-/** The view while `openProjectGuide` asks for it; drawn once (the shell's frame). */
-export function ProjectGuideDialogHost() {
-  const request = useProjectGuideRequest()
-  useEffect(() => registerProjectGuideHost(), [])
-  if (!request.open) return null
-  return (
-    <ProjectGuideDialog
-      key={request.serial}
-      projectId={request.projectId}
-      guideId={request.guideId}
-      entryId={request.entryId}
-      onClose={closeProjectGuide}
-    />
-  )
-}
+import { useProjectEdit, useProjectGuides } from './use-project-guides'
 
 /** What a sidebar row says of an entry (the project's own, changed, switched off). */
 function rowSecondary(merged: MergedGuideEntry): string | undefined {

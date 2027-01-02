@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { colourIconSpec } from '../ui/colour-icons'
+import '../ui/colour-icons/app-icons'
 import { ribbonModel, type ShownRibbonTab } from './actions/ribbon-places'
 import {
   composeProjectMenus,

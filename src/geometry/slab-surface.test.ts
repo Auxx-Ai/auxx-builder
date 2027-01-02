@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cross, distance, dot, sub, type Point2 } from './vec2'
+import { cross, distance, dot, signedArea, sub, type Point2 } from './vec2'
 import { EPS } from './slab-plan-polygons'
 import {
   isConvexLoop,
@@ -26,7 +26,7 @@ import {
   slabVolumeBelow,
   weldCells,
 } from './slab-surface'
-import { closedMeshVolumeMm3 } from './slab-surface'
+import { closedMeshSection, closedMeshVolumeMm3, slabFootprint } from './slab-surface'
 import { slabLayerInputs } from './slab-layer-inputs'
 
 const deg = (value: number) => (value * Math.PI) / 180
@@ -1182,5 +1182,138 @@ describe('slab-surface-rafter-cut', () => {
       expect(eaves).toHaveLength(8)
       expectClosed(slabMesh(courtyard('above')))
     })
+  })
+})
+
+describe('edges square to the slope', () => {
+  const square = { cut: 'square' as const }
+  const PITCH = 30
+  const outline = rectangle(0, 0, 6000, 4000)
+  const inDepth = (mesh: SlabMesh) => {
+    // Heights over the underside's own plane, back in the slab's frame: a box when all is square.
+    const n = [0, -Math.sin(deg(PITCH)), Math.cos(deg(PITCH))]
+    const along = [0, Math.cos(deg(PITCH)), Math.sin(deg(PITCH))]
+    const range = (axis: readonly number[]) => {
+      const values: number[] = []
+      for (let i = 0; i < mesh.positions.length; i += 3)
+        values.push(axis.reduce((sum, value, k) => sum + value * mesh.positions[i + k], 0))
+      return Math.max(...values) - Math.min(...values)
+    }
+    return { deep: range(n), long: range(along) }
+  }
+  /** One plane rising along +y, as a slope arrow's or as its low edge's. */
+  const planes: Record<string, (edges: (SlabEdgeInput | undefined)[]) => SlabSurfaceInput> = {
+    arrow: (edges) => roof(outline, edges, { plane: { a: 0, b: tan(PITCH), c: PLATE } }),
+    eave: ([low, ...rest]) => roof(outline, [slope(PITCH, low), ...rest]),
+    floor: (edges) =>
+      roof(outline, edges, { plane: { a: 0, b: tan(PITCH), c: PLATE }, layers: 'below' }),
+  }
+  const sloped = 4000 / cos(PITCH)
+
+  it('makes a sloped plane with square low and high edges a box in its own frame', () => {
+    for (const [key, of] of Object.entries(planes)) {
+      const input = of([square, square, square, undefined])
+      const mesh = slabMesh(input)
+      expectClosed(mesh)
+      const { deep, long } = inDepth(mesh)
+      expect(deep, key).toBeCloseTo(200, 6)
+      expect(long, key).toBeCloseTo(sloped, 6)
+      expectRatio(closedMeshVolumeMm3(mesh), 6000 * sloped * 200)
+      // The edge line is the top one: the surfaces and lines keep the outline.
+      expect(slabFootprint(input)).toEqual(slabFootprint(of([])))
+      expectRatio(volume(slabMesh(of([]))), 6000 * 4000 * (200 / cos(PITCH)))
+    }
+  })
+
+  it('cuts one edge alone, over a corner, a step and beside a hole', () => {
+    const cases: Record<string, SlabSurfaceInput> = {
+      high: planes.arrow([undefined, undefined, square]),
+      low: planes.arrow([square]),
+      skewed: roof(
+        [at(0, 0), at(6000, 0), at(6000, 5000), at(0, 3000)],
+        [undefined, undefined, square],
+        {
+          plane: { a: 0, b: tan(PITCH), c: PLATE },
+        },
+      ),
+      step: roof(
+        [at(0, 0), at(6000, 0), at(6000, 4000), at(3000, 4000), at(0, 4000)],
+        [undefined, undefined, square],
+        { plane: { a: 0, b: tan(PITCH), c: PLATE } },
+      ),
+      hole: {
+        ...planes.arrow([square, undefined, square]),
+        holes: [rectangle(1000, 1000, 2000, 2000)],
+      },
+    }
+    const shift = 200 * Math.sin(deg(PITCH))
+    for (const [key, input] of Object.entries(cases)) {
+      const mesh = slabMesh(input)
+      expectClosed(mesh)
+      const ys = mesh.positions.filter((_, i) => i % 3 === 1)
+      const high = key === 'skewed' ? null : 4000 + (key === 'low' ? 0 : shift)
+      if (high !== null) expect(Math.max(...ys), key).toBeCloseTo(high, 6)
+    }
+  })
+
+  it('cuts every layer by the whole slab and leaves what joins read consistent', () => {
+    for (const of of Object.values(planes)) {
+      const input = of([square, undefined, square])
+      const whole = closedMeshVolumeMm3(slabMesh(input))
+      const layers = slabLayerInputs(input, [50, 120, 30]).map((layer) => slabMesh(layer))
+      layers.forEach(expectClosed)
+      expectRatio(
+        layers.reduce((sum, mesh) => sum + closedMeshVolumeMm3(mesh), 0),
+        whole,
+      )
+      const below = (['top', 'underside'] as const).map((side) => slabVolumeBelow(input, side, 0))
+      below.forEach(expectClosed)
+      expectRatio(volume(below[0]) - volume(below[1]), whole)
+    }
+  })
+
+  it('gives each square edge its face and the section its solid', () => {
+    const input = planes.arrow([square, undefined, square])
+    const high = slabFaceLines(input, 'top').find((line) => line.edge === 2)!.cutFace!
+    expect(high.top.a[1]).toBeCloseTo(4000, 6)
+    expect(high.bottom.a[1]).toBeCloseTo(4000 + 200 * Math.sin(deg(PITCH)), 6)
+    expect(high.top.a[2] - high.bottom.a[2]).toBeCloseTo(200 * cos(PITCH), 6)
+    expect(slabFaceLines(input).find((line) => line.edge === 1)?.cutFace).toBeUndefined()
+    const [ring, ...others] = closedMeshSection(slabMesh(input), at(3000, -500), at(3000, 5000))
+    expect(others).toEqual([])
+    const area = signedArea(ring.map(({ u, z }) => ({ x: u, y: z })))
+    expectRatio(area, sloped * 200)
+  })
+
+  it('goes before the rafter cut of the roof, whose other eaves keep theirs', () => {
+    const both = gable(PITCH, { rafterCut: 'two-cut-plumb', fasciaDepthMm: 100 })
+    const own = { ...both, edges: [slope(PITCH, square), undefined, slope(PITCH)] }
+    expectClosed(slabMesh(own))
+    const faceOf = (edge: number) =>
+      slabFaceLines(own, 'top').find((line) => line.kind === 'eave' && line.edge === edge)!.cutFace!
+    expect(faceOf(0).bottom.a[1]).toBeCloseTo(200 * Math.sin(deg(PITCH)), 6)
+    expect(faceOf(2).top.a[2] - faceOf(2).bottom.a[2]).toBeCloseTo(100, 6)
+    // A square ridge over a two-cut eave: the soffit runs in level under the solid.
+    const shed = roof(outline, [slope(PITCH), undefined, square], {
+      rafterCut: 'two-cut-plumb',
+      fasciaDepthMm: 100,
+    })
+    const mesh = slabMesh(shed)
+    expectClosed(mesh)
+    const zs = mesh.positions.filter((_, i) => i % 3 === 2)
+    expect(Math.min(...zs)).toBeCloseTo(PLATE + 200 / cos(PITCH) - 100, 6)
+    const layers = slabLayerInputs(shed, [80, 120]).map((layer) => slabMesh(layer))
+    layers.forEach(expectClosed)
+    expectRatio(
+      layers.reduce((sum, layer) => sum + closedMeshVolumeMm3(layer), 0),
+      closedMeshVolumeMm3(mesh),
+    )
+  })
+
+  it('changes nothing on a flat slab or a gable end between several slopes', () => {
+    const flat = roof(outline, [square, square])
+    expect(slabMesh(flat)).toEqual(slabMesh(roof(outline, [])))
+    const ends = gable(PITCH, { edges: [slope(PITCH), square, slope(PITCH), square] })
+    expect(slabMesh(ends)).toEqual(slabMesh(gable(PITCH)))
   })
 })

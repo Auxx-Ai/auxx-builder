@@ -16,6 +16,7 @@ import { JobRegistry, jobRegistry } from './registry'
 import { serveJobs } from './serve'
 import { openJobSession } from './index'
 import type { JobContext, JobHandlers, JobRunner } from './types'
+import { announcingEnd, watchedWorker } from './worker-end'
 
 // Test kinds; declaration merging makes them part of the program's `JobKinds`.
 declare module './types' {
@@ -620,5 +621,33 @@ describe('job sessions (RIR-4)', () => {
     const plain: JobRunner = { run: inner.run }
     const fallback = openJobSession(plain, 'test.echo')
     expect(await fallback.run('test.echo', { value: 1 })).toEqual({ value: 2 })
+  })
+})
+
+describe('a worker that ends without a word', () => {
+  it('is told as an error, once it held its lock and not before', async () => {
+    // One exclusive lock per name: the next asker waits until the holder is gone.
+    const waiting = new Map<string, (() => unknown)[]>()
+    const locks = {
+      request: async (name: string, grant: () => unknown) => {
+        const queue = waiting.get(name)
+        if (queue) return void queue.push(grant)
+        waiting.set(name, [])
+        return grant()
+      },
+    } as unknown as Pick<LockManager, 'request'>
+    const worker = watchedWorker(new EventTarget(), locks)
+    const errors: Event[] = []
+    worker.addEventListener('error', (event) => errors.push(event))
+    const { 'test.echo': echo } = announcingEnd(
+      { 'test.echo': async (input: { value: number }) => input },
+      { postMessage: (data) => worker.dispatchEvent(new MessageEvent('message', { data })) },
+      locks,
+    )
+    expect(await echo({ value: 1 })).toEqual({ value: 1 })
+    expect(waiting.size).toBe(1)
+    expect(errors).toHaveLength(0)
+    for (const grant of [...waiting.values()].flat()) grant()
+    expect(errors).toHaveLength(1)
   })
 })

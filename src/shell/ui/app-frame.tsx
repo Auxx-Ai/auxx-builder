@@ -75,6 +75,11 @@ export interface AppFrameProps {
   /** The canvas column (`FrameCanvas`). */
   canvas: ReactNode
   right: ReactNode
+  /**
+   * A page that only shows the document (a shared design): the canvas fills the window under this,
+   * without the ribbon, notices, panels, dialogs and file drops. Outside the shell only.
+   */
+  viewer?: ReactNode
   /** The app's dialogs and menus over the frame (its surface router first). */
   surfaces?: ReactNode
   /**
@@ -168,6 +173,7 @@ export function AppFrame({
   left,
   canvas,
   right,
+  viewer,
   surfaces,
   fileDrop,
   slotsFrozen,
@@ -344,6 +350,22 @@ export function AppFrame({
           <Slot frozen={slotsFrozen}>{right}</Slot>
         </ShellSlot>
         {surfaces}
+      </>
+    )
+
+  if (viewer)
+    return (
+      <>
+        <main
+          ref={setLayoutRef}
+          data-shared-view
+          data-testid="shared-view"
+          className="dark fixed inset-0 flex overflow-hidden"
+        >
+          {canvas}
+          {viewer}
+        </main>
+        <Toaster />
       </>
     )
 

@@ -147,6 +147,7 @@ describe('a navigation press on a DOM overlay over the canvas', () => {
     localName,
     namespaceURI: 'http://www.w3.org/1999/xhtml',
     isContentEditable: false,
+    closest: (): unknown => null,
     ...extra,
   })
   const marker = element('path', { namespaceURI: 'http://www.w3.org/2000/svg' })
@@ -226,6 +227,14 @@ describe('a navigation press on a DOM overlay over the canvas', () => {
     expect(canvas.dataset.scenePan).toBe('true')
     // The canvas holds the pointer: the moves and the release reach the pan.
     expect(canvas.setPointerCapture).toHaveBeenCalledWith(7)
+  })
+
+  it("leaves a shared design's section box faces their own drag under the Pan tool", () => {
+    install(true)
+    const closest = vi.spyOn(marker, 'closest').mockReturnValue({})
+    expect(press(marker).stopPropagation).not.toHaveBeenCalled()
+    expect(press(marker, { button: 1 }).stopPropagation).toHaveBeenCalled()
+    closest.mockRestore()
   })
 
   it('pans with the middle button under any tool', () => {

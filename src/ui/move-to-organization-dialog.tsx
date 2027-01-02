@@ -7,10 +7,14 @@
  * (`useCloudMoveTargets`).
  */
 import { Building2, Copy, CloudUpload } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState } from 'react'
 import type { CloudOrganizationListing, LocalDocumentRef } from '../platform/platform'
-import { canWriteCloud } from './cloud-library'
 import { useCloudDocuments } from './cloud-document'
+import {
+  useCloudMoveTargets,
+  useCloudOrganizations,
+  useCloudWriteTargets,
+} from './cloud-write-targets'
 import { Button } from './components/button'
 import { DialogNav } from './components/dialog-nav'
 import { RadioGroup, RadioGroupItemCard } from './components/radio-group'
@@ -22,52 +26,7 @@ import { useConfirm } from './hooks/use-confirm'
 import { moveToOrganizationAsking } from './move-set-to-organization'
 import { useOpenProjectMove } from './project-move-dialog'
 
-const NONE: readonly CloudOrganizationListing[] = []
-const noSubscription = () => () => {}
-
-/**
- * The organizations where the open document `id` can go: the signed-in person's where they can
- * create documents, while `id` is a local document. Empty without the cloud, signed out, for a
- * cloud document and without `id`.
- */
-export function useCloudMoveTargets(
-  id: string | null | undefined,
-  kind?: string,
-): readonly CloudOrganizationListing[] {
-  const host = useCloudDocuments()
-  const targets = useCloudWriteTargets(kind)
-  const subscribe = useCallback(
-    (listener: () => void) => (host ? host.subscribe(listener) : noSubscription()),
-    [host],
-  )
-  const local = useSyncExternalStore(subscribe, () => !!host && !!id && host.status(id) === null)
-  return local ? targets : NONE
-}
-
-/**
- * The signed-in person's organizations where they can create documents (of `kind`, when given:
- * an Estimator's for a PDF, not a design, PA13) (Move to organization, the Location row of New
- * Design and New PDF). Empty without the cloud and signed out.
- */
-export function useCloudWriteTargets(kind?: string): readonly CloudOrganizationListing[] {
-  const host = useCloudDocuments()
-  const organizations = useCloudOrganizations()
-  return useMemo(
-    () => organizations.filter((listing) => canWriteCloud(listing.organization.role, kind, host)),
-    [organizations, kind, host],
-  )
-}
-
-/** The signed-in person's organizations (every role); empty without the cloud and signed out. */
-export function useCloudOrganizations(): readonly CloudOrganizationListing[] {
-  const host = useCloudDocuments()
-  const subscribe = useCallback(
-    (listener: () => void) => (host ? host.subscribe(listener) : noSubscription()),
-    [host],
-  )
-  // `organizations()` keeps its array until the listing changes, so it is a stable snapshot.
-  return useSyncExternalStore(subscribe, () => host?.organizations() ?? NONE)
-}
+export { useCloudMoveTargets, useCloudOrganizations, useCloudWriteTargets }
 
 /** The icon of a document's Location row (`DocumentLocation.place`) for a cloud document. */
 export function cloudDocumentPlace(

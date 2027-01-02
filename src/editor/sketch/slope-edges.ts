@@ -633,6 +633,8 @@ export type SlopeEdgeChange =
   | { type: 'sides'; sides?: number }
   /** The edge's own slope above the roof's break; absent: as the roof, upright without a slope. */
   | { type: 'above'; aboveSlopeRadians?: number }
+  /** The edge's face: square to the slope, or absent plumb. Straight edges only. */
+  | { type: 'cut'; cut?: 'square' }
 
 /** Refusal of a typed slope that is no slope, of an edge or of a break. */
 export const SLOPE_RANGE_REFUSAL = 'Enter a slope greater than 0 and less than 90°.'
@@ -644,7 +646,8 @@ export const SLOPE_RANGE_REFUSAL = 'Enter a slope greater than 0 and less than 9
  * edge switched between eave and gable keeps its overhang); Slope also makes the edge
  * slope-defining; Overhang is set with or without a slope; Sides sets flat sides (3..64) or clears
  * to Smooth; Above sets or clears the edge's own slope above the break, also on a straight edge
- * without a slope (a half-hip), which "Defines slope" off clears too, as it makes a gable end; an
+ * without a slope (a half-hip), which "Defines slope" off clears too, as it makes a gable end; Cut
+ * makes a straight edge square to the slope or plumb; an
  * offset or overhang of 0 removes the value.
  * `{ error }` for a value out of range.
  */
@@ -683,7 +686,10 @@ export function withSlopeEdgeChange(
   if (change.type === 'sides' && change.sides !== undefined && !isValidRoundSides(change.sides))
     return { error: 'Enter a whole number of sides from 3 to 64.' }
   const targetIds = chains ? expandCircleArcGroups(chains, vertexIds) : vertexIds
-  const curved = chains && change.type === 'above' ? curvedSegmentIds(chains) : undefined
+  const curved =
+    chains && (change.type === 'above' || change.type === 'cut')
+      ? curvedSegmentIds(chains)
+      : undefined
   const result: Record<string, SlopeEdge> = { ...edges }
   for (const vertexId of targetIds) {
     const next: SlopeEdge = { ...(Object.hasOwn(edges, vertexId) ? edges[vertexId] : {}) }
@@ -722,6 +728,9 @@ export function withSlopeEdgeChange(
       if (change.aboveSlopeRadians === undefined) delete next.aboveSlopeRadians
       else if (next.slopeRadians !== undefined || !curved?.has(vertexId))
         next.aboveSlopeRadians = change.aboveSlopeRadians
+    } else if (change.type === 'cut') {
+      if (change.cut === undefined || curved?.has(vertexId)) delete next.cut
+      else next.cut = change.cut
     }
     if (Object.keys(next).length) result[vertexId] = next
     else delete result[vertexId]
@@ -732,6 +741,14 @@ export function withSlopeEdgeChange(
 export const sameSlopeEdges = (a: SlopeEdgeIntents, b: SlopeEdgeIntents): boolean =>
   JSON.stringify(Object.entries(a).sort(([x], [y]) => x.localeCompare(y))) ===
   JSON.stringify(Object.entries(b).sort(([x], [y]) => x.localeCompare(y)))
+
+/** Whether the outline makes one sloped plane, by its arrow or its only sloped edge. */
+export const isOneSlopedPlane = (
+  chains: readonly SketchChain[],
+  edges: SlopeEdgeIntents,
+): boolean =>
+  chains.some((chain) => chain.id === SLOPE_ARROW_CHAIN_ID) ||
+  Object.values(edges).filter(definesSlope).length === 1
 
 /** A slope-defining edge of the working outline with what its mark shows. */
 export interface SlopeMark {

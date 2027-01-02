@@ -65,7 +65,16 @@ export type EndPlaneRuleKind = (typeof END_PLANE_RULE_KINDS)[number]
 
 export type EndPlaneRule =
   | { kind: 'square' | 'plumb' }
-  | { kind: 'angled'; radians: number }
+  | {
+      kind: 'angled'
+      radians: number
+      /**
+       * Beams only (design step `steel-member-cuts`): the plane, once it leans by `radians`, also
+       * turned about the section's up, so an end may be cut at a compound angle; counterclockwise
+       * seen from above at either end, as a Shorten's miter. Absent: 0; never saved as 0.
+       */
+      skewRadians?: number
+    }
   | { kind: 'face'; target: StablePlaneReference }
 
 /** Per-end override stored on `BeamEnd`, `JoistEdit`, or `DrawnMember` (MEC5). */
@@ -164,14 +173,22 @@ export function isStablePlaneReference(value: unknown): value is StablePlaneRefe
   return false
 }
 
+const isEndAngle = (value: unknown): value is number =>
+  isFiniteNumber(value) && Math.abs(value) < Math.PI / 2 - 1e-4
+
+/** A skew worth saving: an end that is not turned has none. */
+const isEndSkew = (value: unknown): boolean => isEndAngle(value) && value !== 0
+
 export function isEndPlaneRule(value: unknown): value is EndPlaneRule {
   if (!isPlainObject(value)) return false
   if (value.kind === 'square' || value.kind === 'plumb') {
     return unsupportedKeys(value, ['kind']).length === 0
   }
   if (value.kind === 'angled') {
-    if (unsupportedKeys(value, ['kind', 'radians']).length) return false
-    return isFiniteNumber(value.radians) && Math.abs(value.radians) < Math.PI / 2 - 1e-4
+    if (unsupportedKeys(value, ['kind', 'radians', 'skewRadians']).length) return false
+    return (
+      isEndAngle(value.radians) && (value.skewRadians === undefined || isEndSkew(value.skewRadians))
+    )
   }
   if (value.kind === 'face') {
     if (unsupportedKeys(value, ['kind', 'target']).length) return false
@@ -179,6 +196,17 @@ export function isEndPlaneRule(value: unknown): value is EndPlaneRule {
   }
   return false
 }
+
+/** Whether `rule` turns its end in plan as well. */
+export const isSkewedPlane = (rule: EndPlaneRule | undefined): boolean =>
+  rule?.kind === 'angled' && rule.skewRadians !== undefined
+
+/** The angled rule at `radians` turned by `skewRadians`, which is left out at 0. */
+export const angledEndPlane = (radians: number, skewRadians = 0): EndPlaneRule => ({
+  kind: 'angled',
+  radians,
+  ...(skewRadians !== 0 ? { skewRadians } : {}),
+})
 
 export function isEndProfileChoice(value: unknown): value is EndProfileChoice {
   if (!isPlainObject(value)) return false
@@ -198,7 +226,9 @@ export function isEndProfileChoice(value: unknown): value is EndProfileChoice {
 export function isMemberEndOverride(value: unknown): value is MemberEndOverride {
   if (!isPlainObject(value)) return false
   if (unsupportedKeys(value, MEMBER_END_OVERRIDE_KEYS).length) return false
-  if (value.plane !== undefined && !isEndPlaneRule(value.plane)) return false
+  // A framing member's end is cut in elevation only; the skew is a beam's.
+  if (value.plane !== undefined && !(isEndPlaneRule(value.plane) && !isSkewedPlane(value.plane)))
+    return false
   if (value.profile !== undefined && !isEndProfileChoice(value.profile)) return false
   return true
 }

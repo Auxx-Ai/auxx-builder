@@ -204,8 +204,25 @@ const isQuotaError = (error: unknown) =>
   error !== null &&
   (error as { name?: unknown }).name === 'QuotaExceededError'
 
+/**
+ * Files the app ships itself (the built-in catalog meshes, `catalog-mesh-files.ts`), kept apart
+ * because open code never imports the catalog. The store reads one it does not hold from here.
+ */
+export interface ShippedAssets {
+  has(id: string): boolean
+  /** The file; null when the app's host has none. Rejects when it cannot be reached now. */
+  read(id: string): Promise<{ bytes: ArrayBuffer; mime: string } | null>
+}
+
+/** After a shipped file could not be reached, subscribers are told to ask again this much later. */
+const SHIPPED_RETRY_MS = 30_000
+
 export interface AssetStoreOptions {
   now?: () => number
+  /** Read at each ask, so it may be registered after the store was created. */
+  shipped?: () => ShippedAssets | undefined
+  /** Calls `again` once a shipped file is worth asking for again; a timer by default. */
+  retryShipped?: (again: () => void) => void
   /** Asks the browser to keep the storage (`navigator.storage.persist`); a refusal is ignored. */
   persist?: () => Promise<unknown> | undefined
 }
@@ -214,6 +231,9 @@ export class AssetStore {
   private state: AssetAvailability = 'none'
   private backend!: AssetBackend
   private persistAsked = false
+  /** Shipped files being fetched: everyone asking for one shares its fetch. */
+  private readonly fetching = new Map<string, Promise<Blob | null>>()
+  private retryPending = false
   private readonly now: () => number
   private readonly listeners = new Set<() => void>()
   /** Resolves once the store is open; never rejects. */
@@ -239,7 +259,8 @@ export class AssetStore {
     return this.state
   }
   /**
-   * Calls `listener` after a file was written or deleted by this store, so what was asked before
+   * Calls `listener` after a file was written or deleted by this store, and some time after a
+   * shipped file could not be reached, so what was asked before
    * (`has`) can be asked again; returns the unsubscribe. Another tab's writes are not announced.
    */
   subscribe(listener: () => void): () => void {
@@ -294,7 +315,12 @@ export class AssetStore {
   }
 
   /** Writes `data` (owned by the store from here) as the new asset `id`; `put`'s errors. */
-  private async write(id: string, data: ArrayBuffer, mime: string): Promise<AssetRef> {
+  private async write(
+    id: string,
+    data: ArrayBuffer,
+    mime: string,
+    askPersist = true,
+  ): Promise<AssetRef> {
     const ref: AssetRef = { id, mime, bytes: data.byteLength }
     try {
       await this.backend.write({ ...ref, lastUsedAt: this.now() }, data)
@@ -307,7 +333,7 @@ export class AssetStore {
       throw new PersistenceError('unavailable', 'The file could not be stored in this browser.')
     }
     this.announce()
-    await this.askPersist()
+    if (askPersist) await this.askPersist()
     return ref
   }
 
@@ -321,21 +347,66 @@ export class AssetStore {
     }
   }
 
+  /** The bytes of `id`, a shipped file fetched when it is not stored; null when there are none. */
   async get(id: string): Promise<Blob | null> {
     await this.ready
     const entry = await this.backend.entry(id)
     const data = entry && (await this.backend.data(id))
-    if (!entry || !data) return null
+    if (!entry || !data) return this.shippedFile(id)
     // Reading is use, noted at most once a day so that drawing an asset does not write each time.
     if (this.now() - entry.lastUsedAt > DAY_MS)
       void this.backend.touch(id, this.now()).catch(() => {})
     // The parts of a large file become one blob as they are, without joining them first.
     return new Blob(data, { type: entry.mime })
   }
+  /** Whether `get` can give the file: stored, or shipped with the app. */
   async has(id: string): Promise<boolean> {
     await this.ready
-    return (await this.backend.entry(id)) !== null
+    return (await this.backend.entry(id)) !== null || !!this.options.shipped?.()?.has(id)
   }
+
+  /**
+   * The shipped file `id`, kept in the store from then on; null when the app ships no such file,
+   * its bytes are not the ones `id` names or it cannot be reached. Nothing remembers a failure: the
+   * next ask fetches again, and the subscribers are told to ask once it may be back.
+   */
+  private shippedFile(id: string): Promise<Blob | null> {
+    const shipped = this.options.shipped?.()
+    if (!shipped?.has(id)) return Promise.resolve(null)
+    const running = this.fetching.get(id)
+    if (running) return running
+    const fetching = this.fetchShipped(shipped, id).finally(() => this.fetching.delete(id))
+    this.fetching.set(id, fetching)
+    return fetching
+  }
+
+  private async fetchShipped(shipped: ShippedAssets, id: string): Promise<Blob | null> {
+    let file: Awaited<ReturnType<ShippedAssets['read']>>
+    try {
+      file = await shipped.read(id)
+    } catch {
+      this.retryShippedLater()
+      return null
+    }
+    // A host without the file may answer with its start page.
+    if (!file || (await sha256Hex(file.bytes)) !== id) return null
+    // Not the user's own file, so no reason to ask the browser to keep the storage. Without room
+    // it is still drawn, and fetched again next time.
+    await this.write(id, file.bytes, file.mime, false).catch(() => {})
+    return new Blob([file.bytes], { type: file.mime })
+  }
+
+  private retryShippedLater(): void {
+    if (this.retryPending) return
+    this.retryPending = true
+    const retry =
+      this.options.retryShipped ?? ((again: () => void) => void setTimeout(again, SHIPPED_RETRY_MS))
+    retry(() => {
+      this.retryPending = false
+      this.announce()
+    })
+  }
+
   async delete(id: string): Promise<void> {
     await this.ready
     await this.backend.remove(id)
@@ -368,6 +439,12 @@ export class AssetStore {
   }
 }
 
+let shippedAssets: ShippedAssets | undefined
+/** Sets the shipped files `browserAssetStore()` of this page or worker reads. */
+export function registerShippedAssets(shipped: ShippedAssets): void {
+  shippedAssets = shipped
+}
+
 let shared: AssetStore | undefined
 /** The one asset store of the page: the editor session, the import and the scene share it. */
 export function browserAssetStore(): AssetStore {
@@ -382,6 +459,7 @@ export function browserAssetStore(): AssetStore {
       return indexedDbAssetBackend(factory)
     },
     {
+      shipped: () => shippedAssets,
       persist: () =>
         typeof navigator !== 'undefined' ? navigator.storage?.persist?.() : undefined,
     },

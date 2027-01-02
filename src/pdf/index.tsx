@@ -4,6 +4,8 @@
  * imports anything else of `src/pdf` (`design-app-not-pdf`). `PdfApp` here comes with the left
  * panel's sections (P1-k) unless the caller passes its own `renderLeftPanel`.
  */
+// The apps' own icons, which the shell does not hold.
+import '../ui/colour-icons/app-icons'
 import { PdfApp as PdfAppFrame, type PdfAppProps } from './app/pdf-app'
 import { renderPdfLeftPanel } from './panel'
 import { registerPdfTelemetryContext } from './app/telemetry-context'

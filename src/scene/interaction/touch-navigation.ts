@@ -100,7 +100,7 @@ export function installTouchNavigation(
         editable(event.target) ||
         (isElement(event.target) &&
           event.target.closest(
-            'button,a,[role=button],[role=dialog],[role=menu],[role=listbox],[data-measurement-helper],[data-distance-helper]',
+            'button,a,[role=button],[role=dialog],[role=menu],[role=listbox],[data-measurement-helper],[data-distance-helper],main[data-shared-view] .section-box-overlay',
           ))
       )
         return

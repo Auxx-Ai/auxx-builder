@@ -116,6 +116,22 @@ function SunFixed() {
   )
 }
 
+/** The sun on its way over the box. */
+function SunSite() {
+  return (
+    <GalleryPictureFrame>
+      <path d={GROUND} className="gp-host gp-thin" />
+      <path d="M36 52 L60 62 L84 52 L64 72 L40 76 L16 66 Z" className="gp-shadow" />
+      <Box />
+      <path d="M8 48 C22 -8 98 -8 112 48" fill="none" className="gp-sun-ray" />
+      <circle cx={16} cy={28} r={2} className="gp-sun" />
+      <circle cx={38} cy={10} r={2} className="gp-sun" />
+      <circle cx={94} cy={16} r={2} className="gp-sun" />
+      <circle cx={76} cy={8} r={6} className="gp-sun" />
+    </GalleryPictureFrame>
+  )
+}
+
 /** The two walls in plan: A along the top, B down the left. */
 const WALL = { thickness: 12, left: 18, top: 18, right: 106, bottom: 74 } as const
 const JOINED = `M${WALL.left} ${WALL.top} H${WALL.right} V${WALL.top + WALL.thickness} H${WALL.left + WALL.thickness} V${WALL.bottom} H${WALL.left} Z`
@@ -169,6 +185,7 @@ export const AMBIENT_SHADOWS_PICTURES: Readonly<
 export const SUN_PICTURES: Readonly<Record<`sun/${SunMode}`, () => ReactNode>> = {
   'sun/view': () => <SunRelativeToView />,
   'sun/fixed': () => <SunFixed />,
+  'sun/site': () => <SunSite />,
 }
 
 /** Join behavior pictures by key (`join-behavior/<JoinBehavior>`). */

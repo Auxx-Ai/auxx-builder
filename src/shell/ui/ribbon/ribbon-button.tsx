@@ -23,14 +23,9 @@ import {
 import { SimpleTooltip } from '../../../ui/components/tooltip'
 import { DisabledReasonIcon } from '../../../ui/disabled-reason-icon'
 import { GalleryGrid, type GalleryOption, type GalleryRow } from '../../../ui/gallery-picker'
-import { galleryPicture } from '../../../ui/gallery-pictures'
 import { actionIcon } from '../../../ui/colour-icons/action-icon'
 import { cn } from '../../../ui/lib/utils'
-import {
-  ExplainPictureBox,
-  explainEntry,
-  useExplainAnimate,
-} from '../../../ui/explain/explain-host'
+import { explainEntry } from '../../../ui/explain/entries'
 import { usePreference } from '../../preferences/hooks'
 import { MenuShortcut } from '../help-menu-search'
 import {
@@ -44,6 +39,7 @@ import { splitMenuSections, type ToolbarItem, type ToolbarMenuButton } from '../
 import { liveActionState, useLiveActionState, useLivePressed } from '../../actions/live-disabled'
 import { RibbonBadge, type RibbonBadgeKeys, ribbonBadgeKeys } from './ribbon-badge'
 import { runFromRibbon, useRibbonChrome } from './ribbon-context'
+import { RibbonExplainPicture, ribbonPicture } from './ribbon-picture'
 import { RIBBON_ICON_PX, type RibbonButtonMode, ribbonButtonIconPx } from './ribbon-layout'
 
 /**
@@ -107,7 +103,6 @@ export function RibbonTooltipCard({
   description?: string
 }) {
   const explainOn = usePreference('general.explainOnHover')
-  const animate = useExplainAnimate()
   const entry = explainOn ? explainEntry(`action:${item.id}`) : undefined
   const text =
     description ??
@@ -127,7 +122,7 @@ export function RibbonTooltipCard({
           className="my-0.5 overflow-hidden rounded-md bg-background text-foreground"
           data-ribbon-card-picture=""
         >
-          <ExplainPictureBox picture={entry.picture} animate={animate} />
+          <RibbonExplainPicture picture={entry.picture} />
         </div>
       )}
       {text && <span className="opacity-80">{text}</span>}
@@ -528,7 +523,7 @@ export const RibbonSplitButton = memo(function RibbonSplitButton({
         (item): GalleryOption => ({
           value: item.id,
           title: item.menuRow?.label ?? item.label,
-          picture: galleryPicture(item.picture),
+          picture: ribbonPicture(item.picture),
           disabled: item.disabled,
           itemProps: galleryItemProps(item),
         }),

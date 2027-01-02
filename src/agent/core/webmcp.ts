@@ -18,7 +18,12 @@
  */
 import { useEffect } from 'react'
 import { useAgentAccess } from './access'
-import { describeAgentTools, runAgentTool, subscribeAgentRegistry } from './registry'
+import {
+  agentToolsLoading,
+  describeAgentTools,
+  runAgentTool,
+  subscribeAgentRegistry,
+} from './registry'
 import type { AgentResult, AgentToolDescription } from './types'
 
 /** A tool as WebMCP takes it. */
@@ -144,17 +149,32 @@ function registerAll(context: WebMcpContext, tools: WebMcpTool[]): () => void {
 
 /**
  * Keeps the registry's tools registered on `context` until the returned removal runs: registered
- * now, and removed and registered again after every registry change.
+ * now, and removed and registered again after every registry change. While the open document's tools
+ * load, none are registered: the browser never holds a list without them.
  */
 export function installWebMcp(context: WebMcpContext): () => void {
-  let remove = registerAll(context, describeAgentTools().map(toWebMcpTool))
-  const unsubscribe = subscribeAgentRegistry(() => {
-    remove()
+  let remove: (() => void) | null = null
+  let installed = true
+  const register = () => {
+    remove?.()
     remove = registerAll(context, describeAgentTools().map(toWebMcpTool))
-  })
+  }
+  const refresh = () => {
+    const loading = agentToolsLoading()
+    if (!loading) return register()
+    remove?.()
+    remove = null
+    // Loaded tools change the registry, which registers them; a failure leaves what there is.
+    void loading.then((failed) => {
+      if (failed && installed) register()
+    })
+  }
+  const unsubscribe = subscribeAgentRegistry(refresh)
+  refresh()
   return () => {
+    installed = false
     unsubscribe()
-    remove()
+    remove?.()
   }
 }
 

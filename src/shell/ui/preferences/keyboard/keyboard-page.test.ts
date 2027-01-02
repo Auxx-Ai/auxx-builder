@@ -6,7 +6,7 @@ import {
   recordBinding,
 } from '../../../keyboard/editing'
 import type { KeyRowDefinition, KeyTables } from '../../../keyboard/tables'
-import { rowOfAction } from './customize-shortcut'
+import { rowOfAction } from './customize-shortcut-body'
 import {
   basedOnText,
   clashText,
