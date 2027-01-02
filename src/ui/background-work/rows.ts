@@ -1,7 +1,7 @@
 /**
  * The background work card's rows and rules, without the DOM. A row is described generally, so
  * other long jobs can move in later (FLT14): today intake's jobs, the revisions being compared, the
- * resume prompt, sheet uploads and Revit imports.
+ * resume prompt, sheet uploads and Revit and IFC imports.
  */
 import {
   type IntakeJob,
@@ -51,7 +51,7 @@ export interface BackgroundRow {
   id: string
   /**
    * What draws it and what specs find it by: `intake`, `comparing`, `resume`, `sheet-upload`,
-   * `revit-import`.
+   * `revit-import`, `ifc-import`.
    */
   kind: string
   state: BackgroundRowState
@@ -78,18 +78,25 @@ export interface BackgroundRow {
  * `remove` is Remove added sheets…, once only the issue that landed can be undone (SF1: Cancel after
  * the sheets are in keeps them, and the index goes on). Null: nothing to take back, or several
  * issues, each with its row's own Remove added sheets…. A cancel says `of` what, for its wording:
- * sheets being added, Revit files being imported, or several kinds of work.
+ * sheets being added, Revit or IFC files being imported, or several kinds of work.
  */
 export type BackgroundDiscard =
   | { kind: 'cancel'; of: BackgroundCancelScope }
   | { kind: 'remove'; projectId: string; issueId: string }
   | null
 
-export type BackgroundCancelScope = 'sheets' | 'revit' | 'mixed'
+export type BackgroundCancelScope = 'sheets' | 'revit' | 'ifc' | 'mixed'
 
 const CANCEL_SCOPES: Readonly<Record<string, BackgroundCancelScope>> = {
   resume: 'sheets',
   'revit-import': 'revit',
+  'ifc-import': 'ifc',
+}
+
+/** The imports of whole files, as the title names their files. */
+const FILE_IMPORTS: Readonly<Record<string, string>> = {
+  'revit-import': 'Revit',
+  'ifc-import': 'IFC',
 }
 
 /**
@@ -240,7 +247,7 @@ export function backgroundPopsOut(
 
 /**
  * The card's title (FLT13): the jobs' title, with the other rows' work counting as work. Comparing
- * with no intake is not "Adding sheets": it says what runs and how it ended. Revit imports count
+ * with no intake is not "Adding sheets": it says what runs and how it ended. Revit and IFC imports count
  * their files; beside other kinds of work the title is general.
  */
 export function backgroundTitle(
@@ -248,20 +255,22 @@ export function backgroundTitle(
   rows: readonly Pick<BackgroundRow, 'kind' | 'state'>[],
 ): string {
   const goesOn = rows.some(rowGoesOn)
-  if (rows.some((row) => row.kind === 'revit-import')) {
+  const importing = rows.find((row) => FILE_IMPORTS[row.kind])?.kind
+  if (importing) {
+    const files = FILE_IMPORTS[importing]
     const asking = rows.filter(rowAsks).length
-    if (jobs.length || rows.some((row) => row.kind !== 'revit-import')) {
+    if (jobs.length || rows.some((row) => row.kind !== importing)) {
       if (goesOn) return 'Working in the background'
       return asking ? 'Finished; some to check' : 'Finished'
     }
     if (goesOn) {
-      if (rows.length === 1) return 'Importing Revit file'
+      if (rows.length === 1) return `Importing ${files} file`
       const ended = rows.filter((row) => !rowGoesOn(row)).length
-      return `Importing ${rows.length} Revit files${ended ? ` · ${ended} done` : ''}`
+      return `Importing ${rows.length} ${files} files${ended ? ` · ${ended} done` : ''}`
     }
     return asking
-      ? `Revit import · ${asking} ${asking === 1 ? 'needs' : 'need'} a look`
-      : 'Revit import'
+      ? `${files} import · ${asking} ${asking === 1 ? 'needs' : 'need'} a look`
+      : `${files} import`
   }
   if (!jobs.length && rows.length && rows.every((row) => row.kind === 'comparing')) {
     if (goesOn) return 'Comparing revisions'

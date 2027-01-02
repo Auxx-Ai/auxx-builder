@@ -34,6 +34,9 @@ export const EXPORT_FORMATS = [
   'csv',
   'xlsx',
   'zip',
+  'glb',
+  'usdz',
+  'stl',
 ] as const
 export type ExportFormat = (typeof EXPORT_FORMATS)[number]
 
@@ -121,7 +124,7 @@ export const analyticsEventSchema = z.discriminatedUnion('name', [
     .object({
       ...eventBase,
       name: z.literal('import.completed'),
-      format: z.enum(['rvt', 'rfa', 'dwg', 'pdf', 'auxx']),
+      format: z.enum(['rvt', 'rfa', 'dwg', 'pdf', 'auxx', 'ifc']),
       rvtYear: z.number().int().min(2010).max(2040).optional(),
       fileSizeBucket: z.enum(FILE_SIZE_BUCKETS),
       durationMs: z.number().min(0).max(3_600_000),
@@ -134,7 +137,7 @@ export const analyticsEventSchema = z.discriminatedUnion('name', [
     .object({
       ...eventBase,
       name: z.literal('import.failed'),
-      format: z.enum(['rvt', 'rfa', 'dwg', 'pdf', 'auxx']),
+      format: z.enum(['rvt', 'rfa', 'dwg', 'pdf', 'auxx', 'ifc']),
       rvtYear: z.number().int().min(2010).max(2040).optional(),
       fileSizeBucket: z.enum(FILE_SIZE_BUCKETS),
       durationMs: z.number().min(0).max(3_600_000),

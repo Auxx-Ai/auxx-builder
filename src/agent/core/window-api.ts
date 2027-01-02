@@ -7,7 +7,7 @@ import { useEffect } from 'react'
 import { AGENT_API_VERSION, GUIDE_INSTRUCTION } from '../../config/agent-policy'
 import { APP_NAME } from '../../config/app-edition'
 import { useAgentAccess } from './access'
-import { describeAgentTools, runAgentTool } from './registry'
+import { agentToolsLoading, describeAgentTools, runAgentTool } from './registry'
 import type { AgentResult, AgentToolDescription } from './types'
 
 /**
@@ -22,6 +22,10 @@ export const AUXX_WINDOW_API_DESCRIPTION = [
   'A tab served by the Vite dev server (pnpm dev, localhost:3900) reloads whenever a file of the checkout changes, and a reload drops everything kept in the page (helpers, results). For long sessions use the desktop MCP endpoint or a tab served from a build (pnpm build, then vite preview or the deployed app).',
 ].join(' ')
 
+/** What `tools()` throws while the open document's tools load (they load with the document). */
+export const AUXX_TOOLS_LOADING =
+  'The tools of the open document are still loading: call window.auxx.tools() again in a moment. window.auxx.call(name, input) waits for them.'
+
 /** The object `window.auxx` holds. */
 export interface AuxxAgentApi {
   readonly version: number
@@ -29,7 +33,10 @@ export interface AuxxAgentApi {
   readonly description: string
   /** What every agent is told first, as an MCP server's instructions (takeoff guides). */
   readonly instructions: string
-  /** The tools of the open document's kind (every tool when none is open), with their schemas. */
+  /**
+   * The tools of the open document's kind (every tool when none is open), with their schemas.
+   * Throws while the document's tools are still loading, never a list without them; `call` waits.
+   */
   tools(): AgentToolDescription[]
   /** Calls a tool; resolves with its result as plain JSON, never rejects. */
   call(name: string, input?: unknown): Promise<AgentResult>
@@ -47,7 +54,10 @@ export function installAgentWindowApi(target: Window): () => void {
     version: AGENT_API_VERSION,
     description: AUXX_WINDOW_API_DESCRIPTION,
     instructions: `Controls the document open in ${APP_NAME}; call get_context first. ${GUIDE_INSTRUCTION}`,
-    tools: () => describeAgentTools(),
+    tools: () => {
+      if (agentToolsLoading()) throw new Error(AUXX_TOOLS_LOADING)
+      return describeAgentTools()
+    },
     call: (name: string, input?: unknown) => runAgentTool(name, input),
   })
   Object.defineProperty(target, 'auxx', { value: api, configurable: true, writable: false })
@@ -56,11 +66,25 @@ export function installAgentWindowApi(target: Window): () => void {
   }
 }
 
-/** `window.auxx` while `enabled` (the target offers it) and the setting is on. */
+/**
+ * `window.auxx` while `enabled` (the target offers it) and the setting is on. Turned on beside an
+ * open document whose tools are not loaded, it appears once they are (or failed to), so an agent
+ * that finds it can list them at once.
+ */
 export function useAgentWindowApi(enabled: boolean): void {
   const [allowed] = useAgentAccess()
   useEffect(() => {
     if (!enabled || !allowed) return
-    return installAgentWindowApi(window)
+    const loading = agentToolsLoading()
+    if (!loading) return installAgentWindowApi(window)
+    let remove: (() => void) | null = null
+    let current = true
+    void loading.then(() => {
+      if (current) remove = installAgentWindowApi(window)
+    })
+    return () => {
+      current = false
+      remove?.()
+    }
   }, [enabled, allowed])
 }

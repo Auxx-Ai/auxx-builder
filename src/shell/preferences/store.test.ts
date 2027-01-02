@@ -609,6 +609,22 @@ describe('desktop-defaults', () => {
   })
 })
 
+describe('pin', () => {
+  it('replaces the saved value on this page without writing it, until ended', () => {
+    const storage = memoryStorage()
+    const preferences = createPreferenceStore({ storage, now: clock() })
+    preferences.set('general.theme', 'light')
+    const before = saved(storage)
+    const end = preferences.pin({ 'general.theme': 'dark' })
+    expect(preferences.get('general.theme')).toBe('dark')
+    preferences.reload()
+    expect(preferences.get('general.theme')).toBe('dark')
+    expect(saved(storage)).toEqual(before)
+    end()
+    expect(preferences.get('general.theme')).toBe('light')
+  })
+})
+
 describe('presets', () => {
   const memoryStorage = () => {
     const items = new Map<string, string>()

@@ -488,6 +488,7 @@ const SUMMARIZERS: Readonly<Record<string, Summarizer>> = {
   copy: created('copy'),
   rotate: changed('Rotated', 'item', ['ids']),
   set_properties: changed('Updated', 'item', ['ids']),
+  set_site_location: () => 'Set the place of the design',
   set_type: changed('Changed the type of', 'item', ['ids']),
   add_lines: changed('Added', 'line', ['lines']),
   edit_lines: changed('Edited', 'line', ['lines']),

@@ -6,6 +6,7 @@
  * modes are rejected. Pure: the scene resolves these into flags in `scene/display-policy.ts`.
  */
 import { PARTS_VISIBILITIES, type PartsVisibility } from './parts'
+import { isViewSunTime, type ViewSunTime } from './sun'
 import type { VisualStyle } from './view-presentation'
 import { isOneOf, isPlainObject, keysOf, unsupportedKeys } from './validation'
 
@@ -28,8 +29,11 @@ export function partsVisibilityErrors(value: unknown, label = 'view'): string[] 
     : [`invalid ${label} parts visibility`]
 }
 
-/** Where the sun stands: turning with the camera (Revit's "relative to view") or fixed in the world. */
-export const SUN_MODES = ['view', 'fixed'] as const
+/**
+ * Where the sun stands: turning with the camera (Revit's "relative to view"), fixed in the world,
+ * or where it is for the design's place at the view's day and time (`site`).
+ */
+export const SUN_MODES = ['view', 'fixed', 'site'] as const
 export type SunMode = (typeof SUN_MODES)[number]
 
 export interface ViewDisplayEdges {
@@ -47,7 +51,14 @@ export interface ViewDisplayShadows {
   cast?: boolean
   ambient?: AmbientShadows
 }
-export type ViewDisplaySun = { mode: 'view' } | { mode: 'fixed' }
+/**
+ * `mode` absent is the style's. `site` is the day and time of the `site` mode, always present with
+ * it and kept while another mode draws.
+ */
+export interface ViewDisplaySun {
+  mode?: SunMode
+  site?: ViewSunTime
+}
 /**
  * Show rebar (design step `view-display-show-rebar`): every rebar set draws over its concrete host
  * in the view, as each set's own View unobscured does. Off in every style, so only `show: true` is
@@ -72,15 +83,19 @@ const REBAR_KEYS = keysOf<ViewDisplayRebar>()(['show'])
 export const displayShowsRebar = (display: ViewDisplay | undefined): boolean =>
   display?.rebar?.show === true
 const SHADOWS_KEYS = keysOf<ViewDisplayShadows>()(['cast', 'ambient'])
-const SUN_KEYS = ['mode'] as const
+const SUN_KEYS = keysOf<ViewDisplaySun>()(['mode', 'site'])
 
 /** The options a style draws with when its view sets none (GD2). */
 export interface StyleDisplayDefaults {
   edges: boolean
   castShadows: boolean
   ambientShadows: AmbientShadows
-  sunMode: SunMode
+  sunMode: 'view' | 'fixed'
 }
+
+/** Cast shadows' default: the style's, but on with the sun of a place and time. */
+export const defaultCastShadows = (style: VisualStyle, sunMode: SunMode | undefined): boolean =>
+  sunMode === 'site' || STYLE_DISPLAY_DEFAULTS[style].castShadows
 
 /**
  * Each style's options (the plan's style defaults table). Hidden line and Colors are unlit: they
@@ -108,8 +123,10 @@ const isBoolean = (value: unknown): value is boolean => typeof value === 'boolea
 /**
  * The errors of a saved `display` under `style` (the plan's "Saved shape"): a non-empty object of
  * known keys; `edges.show` a boolean; `shadows` non-empty, `cast` a boolean and `ambient` a level
- * (`AMBIENT_SHADOWS`); `sun.mode` one of the modes and no other key; `rebar` only `{ show: true }`. Never `edges.show: false` in Hidden line (GD6) or `shadows.cast:
- * true` with `sun.mode: 'view'` (GD5). `label` names the owner (`view`, `view template`).
+ * (`AMBIENT_SHADOWS`); `sun` a mode, a `site` time or both, the mode `site` never without its
+ * time; `rebar` only `{ show: true }`. Never `edges.show: false` in Hidden line (GD6) or
+ * `shadows.cast: true` with `sun.mode: 'view'` (GD5). `label` names the owner (`view`, `view
+ * template`).
  */
 export function viewDisplayErrors(value: unknown, style: unknown, label = 'view'): string[] {
   const invalid = `invalid ${label} display`
@@ -136,7 +153,12 @@ export function viewDisplayErrors(value: unknown, style: unknown, label = 'view'
     errors.push(`invalid ${label} display shadows`)
   if (
     sun !== undefined &&
-    (!isPlainObject(sun) || unsupportedKeys(sun, SUN_KEYS).length || !isOneOf(SUN_MODES, sun.mode))
+    (!isPlainObject(sun) ||
+      !Object.keys(sun).length ||
+      unsupportedKeys(sun, SUN_KEYS).length ||
+      (sun.mode !== undefined && !isOneOf(SUN_MODES, sun.mode)) ||
+      (sun.site !== undefined && !isViewSunTime(sun.site)) ||
+      (sun.mode === 'site' && sun.site === undefined))
   )
     errors.push(`invalid ${label} display sun`)
   else if (isPlainObject(sun) && sun.mode === 'view' && isPlainObject(shadows) && shadows.cast)
@@ -165,7 +187,8 @@ export function copyViewPresentation<P extends { display?: ViewDisplay }>(presen
  * turns Cast shadows off itself); each option equal to the style's default is dropped (GD2), and
  * Hidden line's Show edges, which cannot change; empty groups and an empty `display` are dropped.
  * An unlit style keeps its shadow and sun options as saved: it offers none (GD6), so they are not
- * its defaults, and they draw again when the view returns to a lit style.
+ * its defaults, and they draw again when the view returns to a lit style. The sun's `site` time is
+ * kept with every mode, and Cast shadows' default with the `site` mode is on.
  */
 export function normalizeViewDisplay(
   style: VisualStyle,
@@ -179,14 +202,17 @@ export function normalizeViewDisplay(
   if (show !== undefined && !styleFixesEdges(style) && show !== defaults.edges)
     result.edges = { show }
   const { cast, ambient } = display.shadows ?? {}
-  const sunMode: SunMode | undefined = cast === true ? 'fixed' : display.sun?.mode
+  const { mode, site } = display.sun ?? {}
+  const sunMode: SunMode | undefined = cast === true && mode !== 'site' ? 'fixed' : mode
   const shadows: ViewDisplayShadows = {}
-  if (cast !== undefined && (!lit || cast !== defaults.castShadows)) shadows.cast = cast
+  if (cast !== undefined && (!lit || cast !== defaultCastShadows(style, mode))) shadows.cast = cast
   if (ambient !== undefined && (!lit || ambient !== defaults.ambientShadows))
     shadows.ambient = ambient
   if (Object.keys(shadows).length) result.shadows = shadows
-  if (sunMode !== undefined && (!lit || sunMode !== defaults.sunMode))
-    result.sun = { mode: sunMode }
+  const sun: ViewDisplaySun = {}
+  if (sunMode !== undefined && (!lit || sunMode !== defaults.sunMode)) sun.mode = sunMode
+  if (site) sun.site = { ...site }
+  if (Object.keys(sun).length) result.sun = sun
   // Show rebar is off in every style: only on is saved.
   if (display.rebar?.show === true) result.rebar = { show: true }
   return Object.keys(result).length ? result : undefined
@@ -204,4 +230,15 @@ export function normalizeViewPresentation<P extends { style: VisualStyle; displa
   const { display: _display, ...rest } = presentation
   const display = normalizeViewDisplay(presentation.style, presentation.display)
   return { ...rest, ...(display ? { display } : {}) } as P
+}
+
+/**
+ * `display` as the model layers resolve it: without the sun and the shadows it casts. Undefined when
+ * nothing is left, as in a view whose sun was never touched, so the first Sun changes nothing else.
+ */
+export function withoutSunlight(display: ViewDisplay | undefined): ViewDisplay | undefined {
+  if (!display?.sun && !display?.shadows) return display
+  const { sun: _sun, shadows, ...rest } = display
+  const kept = shadows?.ambient ? { ...rest, shadows: { ambient: shadows.ambient } } : rest
+  return Object.keys(kept).length ? kept : undefined
 }

@@ -16,6 +16,9 @@
  * - `onCall` (agent speed) hears each call's timing once it settled: its queue wait and duration,
  *   its outcome, its tool's effect and the open document's kind. Metadata only; the queue is the
  *   same with or without listeners.
+ * - A group whose code is a chunk of its own (`registerLoadingAgentTools`) is loaded when something
+ *   asks: a call waits for it, and a transport that lists tools awaits `agentToolsLoading` first, so
+ *   no agent reads a list without them. A failed load refuses the call and the next one tries again.
  * - `subscribeAgentRegistry` tells a transport when the tools or the host changed (MCP
  *   `notifications/tools/list_changed`).
  * - `createAgentRegistry` makes another registry with its own tools, host, queue and call context:
@@ -91,6 +94,16 @@ export interface AgentRegistry {
    * group only while it still holds these tools. Throws on a name another group already uses.
    */
   registerTools(group: string, tools: readonly AnyAgentTool[]): () => void
+  /**
+   * Registers `group` with its tools still to load: `load` runs when a call or `loading()` first
+   * needs them, and again after a failure. Returns the unregistration, also of the loaded tools.
+   */
+  registerLoadingTools(group: string, load: () => Promise<readonly AnyAgentTool[]>): () => void
+  /**
+   * Null when every registered group has its tools; else loads them and resolves, never rejects:
+   * null once they are there, or why they are not (`AGENT_TOOLS_NOT_LOADED`).
+   */
+  loading(): Promise<string | null> | null
   /** Every registered tool, in group then definition order. */
   tools(): AnyAgentTool[]
   /** The tools that work on `kind` (and those for any document); every tool when `kind` is null. */
@@ -154,6 +167,10 @@ function inputProblems(issues: readonly { path: readonly PropertyKey[]; message:
 /** The refusal of edit tool `name` on a view-only document (`AgentHostBase.viewOnly`). */
 export const viewOnlyRefusal = (name: string, reason: string): string =>
   `The open document is view only, so ${name} cannot change it: ${reason} The read tools still work.`
+
+/** The refusal of a call whose tool's code could not be loaded. */
+export const AGENT_TOOLS_NOT_LOADED =
+  'The tools of the open document could not be loaded. Check the connection, then reload the page and try again.'
 
 /** The refusals `runSafely` made of a thrown error: `onCall` reports them as `failed`. */
 const thrown = new WeakSet<AgentResult>()
@@ -240,10 +257,20 @@ function scopeKey(scope: AgentCallScope | null): string {
   return JSON.stringify([ids(scope.cloudDocumentIds), ids(scope.localDocumentIds)])
 }
 
+/** A group whose tools are still to load (`registerLoadingTools`). */
+interface UnloadedGroup {
+  readonly load: () => Promise<readonly AnyAgentTool[]>
+  /** The unregistration of its tools once they are there. */
+  unregister: (() => void) | null
+}
+
 /** A registry of its own (H3); `defaultAgentRegistry` is the app's. */
 export function createAgentRegistry(options: AgentRegistryOptions = {}): AgentRegistry {
   const groups = new Map<string, readonly AnyAgentTool[]>()
   let host: AgentHostBase | null = null
+  /** The groups whose tools are still to load. */
+  const unloaded = new Map<string, UnloadedGroup>()
+  let loadingTools: Promise<string | null> | null = null
   const listeners = new Set<() => void>()
   const notify = () => {
     for (const listener of [...listeners]) listener()
@@ -299,6 +326,54 @@ export function createAgentRegistry(options: AgentRegistryOptions = {}): AgentRe
     return { name: routed.name, input: routed.input, tool: toolNamed(routed.name) }
   }
 
+  function registerTools(group: string, given: readonly AnyAgentTool[]): () => void {
+    const next = toolsOfEdition(given)
+    const names = new Set<string>()
+    for (const tool of next) {
+      if (names.has(tool.name)) throw new Error(`Agent tool "${tool.name}" is defined twice.`)
+      names.add(tool.name)
+    }
+    for (const [other, registered] of groups)
+      if (other !== group)
+        for (const tool of registered) {
+          const mine = next.find((candidate) => candidate.name === tool.name)
+          if (mine && !kindsApart(mine, tool))
+            throw new Error(`Agent tool "${tool.name}" is already registered by "${other}".`)
+        }
+    unloaded.delete(group)
+    groups.set(group, next)
+    notify()
+    return () => {
+      if (groups.get(group) !== next) return
+      groups.delete(group)
+      notify()
+    }
+  }
+
+  /** Loads the groups still to load, one after another, until none is left or one fails. */
+  async function loadUnloaded(): Promise<string | null> {
+    for (;;) {
+      const first = unloaded.entries().next().value
+      if (!first) return null
+      const [group, entry] = first
+      try {
+        const tools = await entry.load()
+        // Its document may have closed, or another opened, meanwhile.
+        if (unloaded.get(group) === entry) entry.unregister = registerTools(group, tools)
+      } catch {
+        if (unloaded.get(group) === entry) return AGENT_TOOLS_NOT_LOADED
+      }
+    }
+  }
+
+  const loading = (): Promise<string | null> | null => {
+    if (!unloaded.size) return null
+    loadingTools ??= loadUnloaded().finally(() => {
+      loadingTools = null
+    })
+    return loadingTools
+  }
+
   /**
    * `call` timed for the `onCall` listeners and the call's own `onTiming`, from `queued` (when
    * `run` was called): returns the call itself when there are none.
@@ -342,10 +417,18 @@ export function createAgentRegistry(options: AgentRegistryOptions = {}): AgentRe
     input: unknown,
     context?: AgentCallContext,
   ): Promise<AgentResult> {
+    // The call waits in its turn for tools still loading; the calls behind it keep their order.
+    const wait = loading()
+    const notLoaded = wait ? await wait : null
     const route = routeCall(name, input ?? {})
     if ('refusal' in route) return { ok: false, reason: route.refusal }
     name = route.name
     const tool = route.tool
+    if (
+      notLoaded &&
+      (!tool || (host && tool.documentKind !== 'any' && tool.documentKind !== host.kind))
+    )
+      return { ok: false, reason: notLoaded }
     if (!tool) return { ok: false, reason: `Unknown tool "${name}". List the tools with tools().` }
     const parsed = tool.input.safeParse(route.input ?? {})
     if (!parsed.success)
@@ -393,28 +476,19 @@ export function createAgentRegistry(options: AgentRegistryOptions = {}): AgentRe
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
-    registerTools(group, given) {
-      const next = toolsOfEdition(given)
-      const names = new Set<string>()
-      for (const tool of next) {
-        if (names.has(tool.name)) throw new Error(`Agent tool "${tool.name}" is defined twice.`)
-        names.add(tool.name)
-      }
-      for (const [other, registered] of groups)
-        if (other !== group)
-          for (const tool of registered) {
-            const mine = next.find((candidate) => candidate.name === tool.name)
-            if (mine && !kindsApart(mine, tool))
-              throw new Error(`Agent tool "${tool.name}" is already registered by "${other}".`)
-          }
-      groups.set(group, next)
+    registerTools,
+    registerLoadingTools(group, load) {
+      const entry: UnloadedGroup = { load, unregister: null }
+      unloaded.set(group, entry)
       notify()
       return () => {
-        if (groups.get(group) !== next) return
-        groups.delete(group)
-        notify()
+        if (unloaded.get(group) === entry) {
+          unloaded.delete(group)
+          notify()
+        } else entry.unregister?.()
       }
     },
+    loading,
     tools,
     toolsFor,
     describe(kind = host?.kind ?? null) {
@@ -504,6 +578,22 @@ export function subscribeAgentRegistry(listener: () => void): () => void {
  */
 export function registerAgentTools(group: string, tools: readonly AnyAgentTool[]): () => void {
   return defaultAgentRegistry.registerTools(group, tools)
+}
+
+/** Registers `group` with its tools still to load (`AgentRegistry.registerLoadingTools`). */
+export function registerLoadingAgentTools(
+  group: string,
+  load: () => Promise<readonly AnyAgentTool[]>,
+): () => void {
+  return defaultAgentRegistry.registerLoadingTools(group, load)
+}
+
+/**
+ * Null when the app's registry lists every tool; else loads the missing ones and resolves, never
+ * rejects, with null or why they are not there. Whoever lists the tools for an agent awaits it.
+ */
+export function agentToolsLoading(): Promise<string | null> | null {
+  return defaultAgentRegistry.loading()
 }
 
 /** Every registered tool, in group then definition order. */

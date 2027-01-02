@@ -74,6 +74,11 @@ export function slopeDefiningEdgeIds(record: { edges?: SlopeEdges }): string[] {
 export const isSloped = (record: { edges?: SlopeEdges }): boolean =>
   slopeDefiningEdgeIds(record).length > 0
 
+/** Whether a floor or roof that slopes has an edge cut square to its slope (`SlopeEdge.cut`). */
+export const hasSquareCutEdge = (record: { edges?: SlopeEdges; slopeArrow?: unknown }): boolean =>
+  (isSloped(record) || record.slopeArrow !== undefined) &&
+  Object.values(record.edges ?? {}).some((edge) => edge.cut !== undefined)
+
 /** Minimum and maximum flat-sides count for a full-circle round eave (RSL11). */
 export const ROUND_EAVE_MIN_SIDES = 3
 export const ROUND_EAVE_MAX_SIDES = 64
@@ -101,6 +106,8 @@ export const SLOPE_EDGE_MESSAGES = Object.freeze({
   concaveFloor: 'A floor with several sloped edges needs a convex outline.',
   holes: 'Several sloped edges need an outline without holes.',
   curvedAbove: 'A curved edge needs a slope below the break to slope above it.',
+  curvedCut: 'Only straight edges can be cut square to the slope.',
+  holeCut: 'The edges of a hole are always plumb.',
 })
 
 /** The slope a roof goes on with above its break. */
@@ -170,6 +177,7 @@ function slabEdgeInput(saved: SlopeEdge, second: SecondSlope | undefined): SlabE
   if (saved.overhangMm !== undefined) edge.overhangMm = saved.overhangMm
   const above = slopeAboveBreak(saved, second)
   if (above !== undefined) edge.above = { slopeRadians: above, atMm: second!.heightMm }
+  if (saved.cut) edge.cut = saved.cut
   return edge
 }
 
@@ -603,8 +611,11 @@ export function isOutwardArcBulge(loop: SketchLoop, bulge: number, onHole = fals
  *   are refused);
  * - two or more slope-defining edges of a floor need a convex outer loop and no holes; those of a
  *   roof (and any courtyard inner loop with slopes or overhangs) must make one roof around its
- *   inside corners, in every layer when `facts` brings them. Value ranges (the slope, a negative
- *   overhang) are checked where the values are read (`validate/slope-edges.ts`).
+ *   inside corners, in every layer when `facts` brings them.
+ * - a square cut (`SlopeEdge.cut`) is on a straight edge of the outer loop; where the slab does not
+ *   slope across the edge it changes nothing, so removing a slope never invalidates one.
+ * Value ranges (the slope, a negative overhang) are checked where the values are read
+ * (`validate/slope-edges.ts`).
  */
 export function slopeEdgeRuleErrors(
   loops: readonly SketchLoop[],
@@ -638,6 +649,11 @@ export function slopeEdgeRuleErrors(
     if (edge.sides !== undefined && !isValidRoundSides(edge.sides))
       errors.push(SLOPE_EDGE_MESSAGES.invalidSides)
     const onHole = loop.id !== outer?.id
+    if (edge.cut !== undefined) {
+      if (onHole) errors.push(SLOPE_EDGE_MESSAGES.holeCut)
+      else if (loop.vertices.some((v) => v.id === vertexId && v.curve))
+        errors.push(SLOPE_EDGE_MESSAGES.curvedCut)
+    }
     if (slopeAboveBreak(edge, facts.second) !== undefined) hasAbove = true
     if (!definesSlope(edge)) {
       if (kind === 'roof' && edge.overhangMm && onHole) hasHoleEdge = true

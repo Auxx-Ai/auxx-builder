@@ -31,6 +31,7 @@ import { listenAppWindows } from '../../app-windows/listen'
 import { FloatingHeightHandle, FloatingWidthHandle } from '../../ui/floating/resize-handles'
 import { FLOATING_SURFACE_CLASS, useFloatingSurface } from '../../ui/floating/use-floating-surface'
 import { cn } from '../../ui/lib/utils'
+import { deferredComponent } from '../ui/deferred-component'
 import { isAgentShortcut } from './agent-actions'
 import {
   AGENT_FLOAT_EDGE,
@@ -48,7 +49,6 @@ import {
   clampAgentSize,
   sameFloatingPlacement,
 } from './agent-float'
-import { AgentPanelContent } from './agent-panel-content'
 import { useAgentAvailability } from './host'
 import {
   agentPanelState,
@@ -66,6 +66,17 @@ import {
 } from './store'
 import '../../ui/styles/glass.css'
 import './agent-panel.css'
+
+/** Fetched when the panel first opens; from then on it stays mounted, open or not. */
+let contentLoaded = false
+const AgentPanelContent = deferredComponent(
+  async () => {
+    const { AgentPanelContent: Content } = await import('./agent-panel-content')
+    contentLoaded = true
+    return Content
+  },
+  { onFailed: () => closeAgentPanel() },
+)
 
 /**
  * Captures the focus and caret inside `host` before a move and gives them back after (moving a
@@ -113,6 +124,9 @@ export function AgentPanelHost({
   const cardRef = useRef<HTMLDivElement | null>(null)
   const floating = panel.open && panel.placement === 'floating'
   const docked = panel.open && panel.placement === 'docked'
+  // Closed before its code came: unmounted, so the next opening asks for it again.
+  const opened = useRef(false)
+  opened.current = panel.open || (opened.current && contentLoaded)
 
   // The slot's place: the anchor's left edge (plus the rail), its top and height.
   const [dock, setDock] = useState<{ left: number; top: number; height: number }>({
@@ -188,14 +202,19 @@ export function AgentPanelHost({
         return
       }
       openAgentPanel()
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          const target =
-            host.querySelector<HTMLElement>('textarea[aria-label="Message the agent"]') ??
-            host.querySelector<HTMLElement>('[data-agent-content] button')
-          target?.focus({ preventScroll: true })
-        }),
-      )
+      const focusContent = () =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (!agentPanelState().open) return
+            const target =
+              host.querySelector<HTMLElement>('textarea[aria-label="Message the agent"]') ??
+              host.querySelector<HTMLElement>('[data-agent-content] button')
+            target?.focus({ preventScroll: true })
+          }),
+        )
+      if (contentLoaded) focusContent()
+      // A failed load is told by the content, which closes the panel.
+      else void AgentPanelContent.load().then(focusContent, () => {})
     }
     // Every app window: ⌘J in a popped-out tile's window opens the panel too.
     return listenAppWindows('window', 'keydown', key, true)
@@ -414,7 +433,7 @@ export function AgentPanelHost({
             if (panel.placement === 'docked') closeAgentPanel()
           }}
         >
-          <AgentPanelContent grip={surface.grip} />
+          {opened.current && <AgentPanelContent grip={surface.grip} />}
         </div>,
         host,
       )}

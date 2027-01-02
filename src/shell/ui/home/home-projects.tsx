@@ -1,7 +1,7 @@
 import { AppWindow, ChevronRight, FolderKanban, FolderPlus, Plus } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../../../ui/lib/utils'
-import { NewInFolderBadge } from '../../../ui/project-folders/new-in-folder-view'
+import { NewInFolderBadge } from '../../../ui/project-home/new-in-folder-badge'
 import { RowContextMenu } from '../../../ui/row-menu'
 import { newWindowOffered, openInNewWindow } from '../../document-windows'
 import { FOCUS, StageLink } from './parts'

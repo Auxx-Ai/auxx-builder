@@ -1,4 +1,4 @@
-import { isHTMLElement, isInputLike, isNode } from '../app-windows/dom-guards'
+import { isElement, isHTMLElement, isInputLike, isNode } from '../app-windows/dom-guards'
 import { ownerDocument, ownerWindow } from '../app-windows/owner'
 import { listenAppWindows } from '../app-windows/listen'
 import { useThree } from '@react-three/fiber'
@@ -449,6 +449,13 @@ export function installOrthoPanZoom(
   const host = canvas.parentElement
   const overlayDown = (event: PointerEvent) => {
     if (event.target === canvas || !isNode(event.target) || !host?.contains(event.target)) return
+    // A shared design's page navigates with every drag, and its section box is still cut by its faces.
+    if (
+      event.button === 0 &&
+      isElement(event.target) &&
+      event.target.closest('main[data-shared-view] .section-box-overlay')
+    )
+      return
     if (isInputLike(event.target) || !takesNavigationPress(event, canvas)) return
     event.stopPropagation()
     // As the pan's own press: no text selection or middle-button autoscroll.

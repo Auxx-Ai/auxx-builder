@@ -11,18 +11,16 @@
  * organization read it only (`directoryEditRefusal`); outside the cloud everyone edits.
  *
  * `openCompanyDirectory(companyId?)` opens it from anywhere (the Project › Contacts page's "Edit
- * directory…"); `CompanyDirectoryDialogHost`, drawn once by the shell (`shell-frame.tsx`), shows it
- * over the platform's library.
+ * directory…"); `CompanyDirectoryDialogHost` (`company-directory-host.tsx`), drawn once by the shell
+ * (`shell-frame.tsx`), loads this file and shows it over the platform's library.
  */
 import { Building2, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   type CompanyDirectoryDocument,
   type DirectoryLibrary,
   type DirectoryPerson,
 } from '../../directory'
-import { usePlatformLibrary } from '../../platform/platform-context'
-import { useOrganizationRoles } from '../cloud-document'
 import { Button } from '../components/button'
 import { IconButton } from '../components/icon-button'
 import { EmptySection, Section, SECTION_FLAT } from '../components/section'
@@ -54,7 +52,6 @@ import {
   COMPANY_FIELDS,
   companyIsEmpty,
   type DraftCompany,
-  directoryEditRefusal,
   draftChanged,
   draftInvalid,
   draftOf,
@@ -63,57 +60,7 @@ import {
   removeCompanyText,
 } from './company-directory-draft'
 
-// --- Opening -------------------------------------------------------------------------------------
-
-type DirectoryRequest =
-  | { open: false }
-  | { open: true; companyId: string | null; orgId: string | null; serial: number }
-
-let request: DirectoryRequest = { open: false }
-let serial = 0
-const listeners = new Set<() => void>()
-const setRequest = (next: DirectoryRequest) => {
-  request = next
-  for (const listener of [...listeners]) listener()
-}
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
-}
-const snapshot = () => request
-
-/** Opens the Company directory editor, on company `companyId` when given (else the first). */
-export function openCompanyDirectory(companyId?: string | null, orgId?: string | null): void {
-  setRequest({ open: true, companyId: companyId ?? null, orgId: orgId ?? null, serial: ++serial })
-}
-
-/** Closes the Company directory editor (its draft dropped). */
-export function closeCompanyDirectory(): void {
-  if (request.open) setRequest({ open: false })
-}
-
-/**
- * The editor over the platform's library, while `openCompanyDirectory` asks for it. Drawn once
- * (the shell's frame); nothing outside a `PlatformProvider`.
- */
-export function CompanyDirectoryDialogHost() {
-  const library = usePlatformLibrary()
-  const shown = useSyncExternalStore(subscribe, snapshot, snapshot)
-  const refusal = directoryEditRefusal(useOrganizationRoles())
-  if (!library || !shown.open) return null
-  return (
-    <CompanyDirectoryDialog
-      key={shown.serial}
-      library={library}
-      companyId={shown.companyId}
-      orgId={shown.orgId}
-      readOnly={refusal}
-      onClose={closeCompanyDirectory}
-    />
-  )
-}
+export { closeCompanyDirectory, openCompanyDirectory } from './company-directory-host'
 
 // --- The dialog ----------------------------------------------------------------------------------
 

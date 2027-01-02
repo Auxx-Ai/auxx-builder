@@ -199,6 +199,8 @@ export const REVIT_COMMANDS: readonly RevitCommand[] = [
   c('ID_EDIT_TYPE', 'Type Properties', [], 'types'),
   c('ID_SETTINGS_PROJECT_PARAMETERS', 'Project Parameters', [], 'parameters'),
   c('ID_REVIEW_WARNINGS', 'Review Warnings', [], 'issues'),
+  // Id and name from Autodesk's 2018 Revit LT list. Revit opens its settings; here Sun is a switch.
+  c('ID_SETTINGS_SUNANDSHADOWSSETTINGS', 'Additional Settings:Sun Settings', ['SU'], 'view-sun'),
   c('ID_KEYBOARD_SHORTCUT_DIALOG', 'Keyboard Shortcuts', ['KS'], 'settings.keyboard'),
   c('ID_REVIT_FILE_OPEN', 'Open; Revit file', [], 'file-open'),
   c('ID_REVIT_FILE_SAVE', 'Save', [], 'file-save'),

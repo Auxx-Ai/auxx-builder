@@ -13,6 +13,7 @@ import { guessDiscipline, memberDisciplinesOf } from './set-disciplines'
 import { reviseProjectDocument, type ProjectDocument, type ProjectMember } from './project-document'
 import { referenceNotice, referencedOnSave } from './library-store'
 import type { LibraryEntry } from './library-entry'
+import { isSetCandidateKind, type SetCandidate } from './set-candidate'
 
 /** What a member is made from: a stored document's id and name, a PDF's source and sheets. */
 export interface SetMemberSource {
@@ -88,16 +89,7 @@ export function removeSetMembers(
   })
 }
 
-/** A document added to a set from a library row or an open document. */
-export interface SetCandidate {
-  id: string
-  name: string
-  kind: 'pdf' | 'design' | 'estimate' | 'board'
-}
-
-/** Whether a library document of `kind` can join a set (Add to set…). */
-export const isSetCandidateKind = (kind: string): kind is SetCandidate['kind'] =>
-  kind === 'pdf' || kind === 'design' || kind === 'estimate' || kind === 'board'
+export { isSetCandidateKind, type SetCandidate }
 
 /**
  * Whether library `entry` is offered to add to a set as a document of `kind`: live, no saved

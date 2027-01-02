@@ -36,6 +36,14 @@ export const SCENE_FIXED_COLORS = {
   sectionEdge: '#76887b',
   opening: { window: '#a6c3c7', door: '#c5c9c2', selected: '#9bbff1', edge: '#87978d' },
   overheadArea: { fill: '#d7c5a9', edge: '#b58b52' },
+  /** The sun's path of a 3D view: amber on either background, by the view's darkness. */
+  sunPath: {
+    light: { day: '#c77700', ring: '#7d8580', text: '#4b4f4c' },
+    dark: { day: '#ffbe3d', ring: '#7f8a96', text: '#d5dae0' },
+    sun: '#f5a800',
+  },
+  /** How dark the sun's shadow falls on an undrawn ground (`ShadowGround`), by the background. */
+  groundShadow: { light: 0.28, dark: 0.45 },
   attic: { sheathing: '#c7ab7e', sheathingEdge: '#9c8059' },
   walkingZone: { fill: '#65b5a8', edge: '#438c82' },
   /** Illustrative shaded materials of objects, lift loads and joists (not product finishes). */

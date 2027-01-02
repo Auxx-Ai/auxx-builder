@@ -61,6 +61,8 @@ export interface AppBarTitle {
    * none.
    */
   people?: ReactNode
+  /** Share, last in the ribbon's tab row; absent: none. A phone shows none. */
+  share?: ReactNode
   /** A short state after the status (a family document's publish state, FL41). */
   badge?: { text: string; tone?: 'neutral' | 'attention' }
   /** Accessible name of the name field (default "Design name"). */

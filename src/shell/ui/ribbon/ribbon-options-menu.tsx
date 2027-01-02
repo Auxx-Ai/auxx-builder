@@ -9,8 +9,8 @@ import {
 import { Switch } from '../../../ui/components/switch'
 import { SimpleTooltip } from '../../../ui/components/tooltip'
 import { GalleryGrid, type GalleryKey, galleryNextEnabledIndex } from '../../../ui/gallery-picker'
-import { galleryPicture } from '../../../ui/gallery-pictures'
 import { TOOLBAR_DISPLAYS, type ToolbarDisplay } from '../../../ui/toolbar-display'
+import { ribbonPicture } from './ribbon-picture'
 
 /**
  * Ribbon options: the chevron at the tab row's right end opens a panel of two galleries, **Show**
@@ -137,7 +137,7 @@ export function RibbonOptionsMenu({
     choices.map((choice) => ({
       value: choice.value,
       title: choice.title,
-      picture: galleryPicture(choice.pictureKey),
+      picture: ribbonPicture(choice.pictureKey),
       disabled: choice.disabled,
     }))
 

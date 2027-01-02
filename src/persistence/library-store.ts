@@ -128,22 +128,11 @@ export {
 } from './project-reference-notes'
 export { revisionOf, uncheckedDocument } from './library-design-bodies'
 export { designEntry, folderOf, placeOf, secondHomes } from './library-collection-helpers'
+export { AUXX } from './auxx-limits'
 
 export const STORAGE_KEY = 'auxx-lift-builder:designs:v4'
 /** The JSON backup of a design (refused at import since `.auxx`) and an `.auxx` manifest. */
 export const MAX_BACKUP_BYTES = 5 * 1024 * 1024
-/**
- * Limits of an `.auxx` file (`auxx.ts`), checked from the zip directory before anything inflates.
- * `maxDocumentBytes`: the document inside (`design.json`, `pdf.json`); 5 MiB (`MAX_BACKUP_BYTES`)
- * until `DT-1`, raised to 64 MiB when the `web` library left `localStorage`, so a design the web or
- * desktop app saves can always be exported and imported again.
- */
-export const AUXX = Object.freeze({
-  maxAssetBytes: 16 * 1024 * 1024,
-  maxDocumentBytes: 64 * 1024 * 1024,
-  maxFileBytes: 128 * 1024 * 1024,
-} as const)
-
 export type PersistenceErrorCode =
   | 'invalid'
   | 'unsupported'

@@ -154,6 +154,9 @@ export const JSON_BACKUP_REFUSAL =
 /** A PDF too large for a backup: the export offers the PDF itself instead. */
 export const PDF_TOO_LARGE_FOR_AUXX =
   'This PDF is too large for an .auxx backup (128 MiB). Export the PDF itself instead.'
+/** A design too large for a file that opens again: nothing is written. */
+export const DESIGN_TOO_LARGE_FOR_AUXX =
+  'This design is too large for an .auxx file, so no file was written. Remove or split some of its imported models, then try again.'
 /** What `readAuxx` says of a PDF backup: the design import refuses it. */
 export const AUXX_HOLDS_PDF =
   'This .auxx file holds a PDF document, not a design. Open it as a PDF.'
@@ -425,12 +428,28 @@ async function pack(
 /**
  * The zip of an already serialized design: `designJson` is written as it is, not validated (the
  * tests wrap earlier schemas and broken files with it). Images are stored, the JSON files deflated.
+ * Throws a `PersistenceError` `invalid` for a design `readAuxxFile` would refuse for its size.
  */
-export function packAuxx(
+export async function packAuxx(
   designJson: string,
   assets: readonly AuxxAsset[] = [],
 ): Promise<Uint8Array> {
-  return pack('design', designJson, assets)
+  assertDesignSize(
+    // UTF-8 takes at most three bytes a character: only a long text is measured.
+    designJson.length * 3 > AUXX.maxDesignDocumentBytes
+      ? new TextEncoder().encode(designJson).length
+      : 0,
+    assets.reduce((total, asset) => total + asset.bytes.length, 0),
+  )
+  const file = await pack('design', designJson, assets)
+  assertDesignSize(0, file.length)
+  return file
+}
+
+/** Refuses a design whose document or whole file no reader would take (`AUXX`). */
+export function assertDesignSize(documentBytes: number, fileBytes: number): void {
+  if (documentBytes > AUXX.maxDesignDocumentBytes || fileBytes > AUXX.maxDesignFileBytes)
+    throw invalid(DESIGN_TOO_LARGE_FOR_AUXX)
 }
 
 /**
@@ -662,6 +681,10 @@ export async function writeEstimatorAuxx(
   return pack(document.kind, json, files)
 }
 
+/** The refusal of a file over `limitBytes`. */
+export const fileTooLarge = (limitBytes: number) =>
+  invalid(`File exceeds the ${limitBytes / MIB} MiB import limit.`)
+
 /** JSON text starts with `{` or `[` after an optional byte order mark and white space. */
 function looksLikeJson(bytes: Uint8Array): boolean {
   let at = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 3 : 0
@@ -691,7 +714,7 @@ export async function readAuxxFile(
   design: AuxxDesignReader | null,
   pdf: AuxxPdfReader | null = null,
 ): Promise<AuxxAnyContent | { kind: 'design'; unread: true }> {
-  if (bytes.length > AUXX.maxFileBytes) throw invalid('File exceeds the 128 MiB import limit.')
+  if (bytes.length > AUXX.maxDesignFileBytes) throw fileTooLarge(AUXX.maxDesignFileBytes)
   if (looksLikeJson(bytes)) throw invalid(JSON_BACKUP_REFUSAL)
   const { strFromU8, unzipSync } = await zip()
 
@@ -780,12 +803,16 @@ export async function readAuxxFile(
                       : AUXX_HOLDS_DESIGN,
     )
 
-  // 2. Sizes, from the directory.
+  // 2. Sizes, from the directory. Only a design's file may pass `maxFileBytes`.
+  if (documentKind !== 'design' && bytes.length > AUXX.maxFileBytes)
+    throw fileTooLarge(AUXX.maxFileBytes)
   const documentName = DOCUMENT_ENTRY[documentKind]
   const documentEntry = directory.get(documentName)
   if (!documentEntry) throw notAuxx()
-  if (documentEntry.bytes > AUXX.maxDocumentBytes)
-    throw invalid(`Backup exceeds the ${AUXX.maxDocumentBytes / MIB} MiB import limit.`)
+  const documentLimit =
+    documentKind === 'design' ? AUXX.maxDesignDocumentBytes : AUXX.maxDocumentBytes
+  if (documentEntry.bytes > documentLimit)
+    throw invalid(`Backup exceeds the ${documentLimit / MIB} MiB import limit.`)
   const assetLimit =
     documentKind === 'pdf' ? AUXX_LIMITS.maxPdfAssetBytes : AUXX_LIMITS.maxAssetBytes
   for (const [name, entry] of directory)
@@ -1061,7 +1088,7 @@ export async function readProjectAuxxContent(bytes: Uint8Array): Promise<AuxxPro
  * is not a readable `.auxx`: the design app's import sends a PDF backup to the PDF app.
  */
 export async function readAuxxKind(bytes: Uint8Array): Promise<DocumentKind | null> {
-  if (bytes.length > AUXX.maxFileBytes || looksLikeJson(bytes)) return null
+  if (bytes.length > AUXX.maxDesignFileBytes || looksLikeJson(bytes)) return null
   try {
     const { strFromU8, unzipSync } = await zip()
     const files = unzipSync(bytes, {

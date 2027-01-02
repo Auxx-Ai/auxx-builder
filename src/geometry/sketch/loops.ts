@@ -207,7 +207,7 @@ const loopMinimum = (vertices: readonly SketchVertex[]) =>
   minimumVertexCount(true, chainHasCurve({ vertices, closed: true }))
 
 /** The loop's segments, curves included. */
-const loopSegments = (vertices: readonly SketchVertex[]): ChainSegment[] =>
+export const loopSegments = (vertices: readonly SketchVertex[]): ChainSegment[] =>
   chainSegments({ vertices: [...vertices], closed: true })
 
 /** Signed area of a closed loop with its curves; counterclockwise is positive. */

@@ -128,7 +128,12 @@ const PROMPTS = {
     'Click the first point.',
     'Click the next point. Enter, double-click or the first point closes the shape. Backspace removes the last point.',
   ],
-  /** A finger's first drag draws the box (`./touch-box-cloud.ts`). */
+  /** The first drag draws the box (`./drag-box-cloud.ts`). */
+  cloud: [
+    'Drag a box, or click the first point.',
+    'Click the next point. Enter, double-click or the first point closes the shape. Backspace removes the last point.',
+  ],
+  /** No keyboard to name on a touch screen. */
   touchCloud: ['Drag a box, or click the first point.', 'Click the next point.'],
   box: [
     'Click or drag from the first corner.',
@@ -189,8 +194,10 @@ function prompt(state: PdfShapeToolState): string {
           ? PROMPTS.twoPoint
           : state.kind === 'polyline'
             ? PROMPTS.open
-            : state.kind === 'cloud' && isTouchPointer()
-              ? PROMPTS.touchCloud
+            : state.kind === 'cloud'
+              ? isTouchPointer()
+                ? PROMPTS.touchCloud
+                : PROMPTS.cloud
               : PROMPTS.closed
     // Detect's take first, as a Linear's (DF19).
     const detect = chainShapeDetectPrompt(state)

@@ -6,10 +6,11 @@
  */
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { markup, textOf } from '../../../test-support/markup'
 import type { ExplainEntry } from '../../../ui/explain/types'
 import { RibbonTooltipCard } from './ribbon-button'
+import { RibbonExplainPicture } from './ribbon-picture'
 
 const state = vi.hoisted(() => ({ explainOn: true }))
 
@@ -23,12 +24,18 @@ vi.mock('../../preferences/hooks', async (importOriginal) => ({
   usePreference: () => state.explainOn,
 }))
 
-vi.mock('../../../ui/explain/explain-host', () => ({
+vi.mock('../../../ui/explain/entries', () => ({
   explainEntry: (id: string | undefined) => (id === 'action:explained' ? ENTRY : undefined),
+}))
+vi.mock('../../../ui/explain/explain-host', () => ({
   useExplainAnimate: () => true,
   ExplainPictureBox: ({ picture }: { picture: { key?: string } }) =>
     createElement('span', { 'data-test-picture': picture.key }),
 }))
+
+beforeAll(async () => {
+  await RibbonExplainPicture.load()
+})
 
 beforeEach(() => {
   state.explainOn = true

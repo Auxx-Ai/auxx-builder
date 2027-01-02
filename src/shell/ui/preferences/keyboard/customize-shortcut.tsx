@@ -15,25 +15,11 @@ import { isElement } from '../../../../app-windows/dom-guards'
 import { listenAppWindows } from '../../../../app-windows/listen'
 import { ownerDocument, ownerWindow } from '../../../../app-windows/owner'
 import { type TileWindow, TileWindowContext } from '../../../../app-windows/tile-window-context'
-import { Button } from '../../../../ui/components/button'
-import {
-  Popover,
-  PopoverAnchor,
-  PopoverContent,
-  PopoverDescription,
-  PopoverHeader,
-  PopoverTitle,
-} from '../../../../ui/components/popover'
+import { Popover, PopoverAnchor, PopoverContent } from '../../../../ui/components/popover'
 import type { KeptAppKind } from '../../../app-visibility'
 import type { AppKeyScope } from '../../../keyboard/bindings'
-import type { KeyboardRow } from '../../../keyboard/editing'
-import {
-  keyboardSettingsAvailable,
-  openKeyboardSettings,
-} from '../../../keyboard/settings-keyboard'
-import { rowCaption } from './model'
-import { ShortcutEditor } from './shortcut-editor'
-import { useKeyboardData } from './use-keyboard'
+import { keyboardSettingsAvailable } from '../../../keyboard/settings-keyboard'
+import { deferredComponent } from '../../deferred-component'
 
 /** The attribute a ribbon button or menu row carries: its action id. */
 export const KEY_ACTION_ATTRIBUTE = 'data-key-action'
@@ -56,18 +42,6 @@ type Stage =
   | { kind: 'menu'; actionId: string; point: Box; rect: Box; tile: TileWindow }
   | { kind: 'edit'; actionId: string; rect: Box; tile: TileWindow }
 
-/** The row of an action: the shown app's first, else any app's. */
-export function rowOfAction(
-  rows: readonly KeyboardRow[],
-  actionId: string,
-  scope: AppKeyScope | null,
-): KeyboardRow | undefined {
-  return (
-    (scope ? rows.find((row) => row.actionIds[scope] === actionId) : undefined) ??
-    rows.find((row) => Object.values(row.actionIds).includes(actionId))
-  )
-}
-
 const boxOf = (element: Element): Box => {
   const rect = element.getBoundingClientRect()
   return { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
@@ -86,40 +60,10 @@ function AnchorBox({ box }: { box: Box }) {
   )
 }
 
-/** The popover's body for a command: its chips with Record and the link to the page. */
-function CustomizeBody({
-  actionId,
-  scope,
-  onClose,
-}: {
-  actionId: string
-  scope: AppKeyScope | null
-  onClose: () => void
-}) {
-  const data = useKeyboardData()
-  const row = rowOfAction(data.rows, actionId, scope)
-  return (
-    <>
-      <PopoverHeader>
-        <PopoverTitle>{row?.label ?? 'Shortcut'}</PopoverTitle>
-        <PopoverDescription>{row ? rowCaption(row) : 'Reading the commands…'}</PopoverDescription>
-      </PopoverHeader>
-      {row && <ShortcutEditor data={data} row={row} className="items-start" />}
-      <Button
-        size="sm"
-        variant="ghost"
-        className="self-start"
-        data-testid="customize-shortcut-more"
-        onClick={() => {
-          onClose()
-          openKeyboardSettings(scope ?? 'all')
-        }}
-      >
-        More in Keyboard settings
-      </Button>
-    </>
-  )
-}
+const CustomizeBody = deferredComponent(
+  () => import('./customize-shortcut-body').then((module) => module.CustomizeBody),
+  { onFailed: ({ onClose }) => onClose() },
+)
 
 export function CustomizeShortcutHost({ shownApp }: { shownApp: KeptAppKind | null }) {
   const [stage, setStage] = useState<Stage | null>(null)

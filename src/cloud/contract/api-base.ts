@@ -28,3 +28,14 @@ export function cloudApiBase(
   if (LOCAL_HOSTS.has(page.hostname)) return `http://${page.hostname}:${LOCAL_API_PORT}`
   return null
 }
+
+/**
+ * The web app's origin beside the API at `apiBase`: where a link made in the desktop app opens. A
+ * local or replaced API answers with the local web app, else the released one.
+ */
+export function cloudWebOrigin(apiBase: string): string {
+  const hosted = Object.entries(HOSTED_APIS).find(([, api]) => api === apiBase)
+  if (hosted) return `https://${hosted[0]}`
+  const { hostname } = new URL(apiBase)
+  return LOCAL_HOSTS.has(hostname) ? `http://${hostname}:3900` : 'https://builder.auxx.ai'
+}

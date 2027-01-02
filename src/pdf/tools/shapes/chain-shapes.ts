@@ -9,7 +9,7 @@
  * - Polyline: Enter, a double-click or Escape finishes with two or more points; a click on the
  *   first point closes it (the first point is repeated).
  * - Polygon and cloud: Enter, a double-click, Escape or a click on the first point closes it with
- *   three or more points.
+ *   three or more points. A cloud's first drag draws it whole, as a box (`./drag-box-cloud.ts`).
  *
  * - Polyline and polygon: `A` makes the next segment an arc from the last point (or from a first
  *   click): its end, then its height off the chord (the builder's Arc with `third: 'height'`,
@@ -81,7 +81,7 @@ import {
 import { ANGLE_BADGE_OFFSET_PX, segmentBadges } from '../measure/chain/chain-drawing'
 import { beginDetection, type DetectState, freshDetection } from '../detect/detect-host'
 import { inferenceMarks, sketchPointerOf, typedValuesWith } from './sketch-bridge'
-import { moveTouchBox, startTouchBox, type TouchBox, touchBoxPoints } from './touch-box-cloud'
+import { moveDragBox, startDragBox, type DragBox, dragBoxPoints } from './drag-box-cloud'
 
 export type ChainShapeKind = 'line' | 'arrow' | 'polyline' | 'polygon' | 'cloud'
 
@@ -113,8 +113,8 @@ export interface ChainShapeState {
   arc: ArcToolState | null
   /** The points in the middle of an arc of more than a half circle: a step back removes both. */
   splits: string[]
-  /** Cloud: the box a finger's drag from nothing is drawing (`./touch-box-cloud.ts`), else null. */
-  touchBox: TouchBox | null
+  /** Cloud: the box a drag from nothing is drawing (`./drag-box-cloud.ts`), else null. */
+  dragBox: DragBox | null
   /** Detect: off unless the Polyline or Cloud markup tool began it. */
   detection: DetectState
   error: string
@@ -150,7 +150,7 @@ export function beginChainShape(kind: ChainShapeKind, context: PdfToolContext): 
     chain: false,
     arc: null,
     splits: [],
-    touchBox: null,
+    dragBox: null,
     detection: beginDetection({ on: false }),
     error: '',
   }
@@ -250,7 +250,7 @@ function restarted(state: ChainShapeState, context: PdfToolContext): ChainShapeS
     pageId: null,
     arc: null,
     splits: [],
-    touchBox: null,
+    dragBox: null,
     detection: freshDetection(state.detection),
     error: '',
   }
@@ -453,11 +453,11 @@ export function reduceChainShape(
     case 'drag': {
       const sample = pagePointer(event.pointer, context, state.pageId, lastVertex(state))
       if (!sample) return { state: { ...state, hover: null, error: '' } }
-      const touchBox =
-        event.type === 'drag' && state.touchBox
-          ? moveTouchBox(state.touchBox, sample, env)
-          : state.touchBox
-      return { state: withSample({ ...state, touchBox, error: '' }, sample, context) }
+      const dragBox =
+        event.type === 'drag' && state.dragBox
+          ? moveDragBox(state.dragBox, sample, env)
+          : state.dragBox
+      return { state: withSample({ ...state, dragBox, error: '' }, sample, context) }
     }
     case 'drag-start': {
       // A press-drag-release draws one segment: from the press, or from the last point of a run.
@@ -473,10 +473,9 @@ export function reduceChainShape(
         env,
       )
       const placed = first && sketchStep.state.vertices.length > 0
-      const boxes = placed && state.kind === 'cloud' && event.pointer.pointerType === 'touch'
-      const touchBox = boxes ? startTouchBox(sample, env) : null
+      const dragBox = placed && state.kind === 'cloud' ? startDragBox(sample, env) : null
       return settle(
-        placed ? { ...hovered, touchBox, pageId: sample.page.pageId } : { ...hovered, touchBox },
+        placed ? { ...hovered, dragBox, pageId: sample.page.pageId } : { ...hovered, dragBox },
         sketchStep,
         context,
       )
@@ -489,9 +488,9 @@ export function reduceChainShape(
       const sample = pagePointer(event.pointer, context, state.pageId, lastVertex(state))
       if (!sample)
         return { state: { ...state, error: OFF_PAGES_MESSAGE }, error: OFF_PAGES_MESSAGE }
-      if (event.type === 'drag-end' && state.touchBox && state.sketch.drag && state.pageId) {
-        const box = moveTouchBox(state.touchBox, sample, env)
-        const points = touchBoxPoints(box, sample.mmPerPixel)
+      if (event.type === 'drag-end' && state.dragBox && state.sketch.drag && state.pageId) {
+        const box = moveDragBox(state.dragBox, sample, env)
+        const points = dragBoxPoints(box, sample.mmPerPixel)
         const draft = points && chainShapeDraft(state, state.pageId, points)
         if (draft)
           return { state: restarted({ ...state, hover: sample }, context), commit: [draft] }
@@ -743,8 +742,8 @@ export function chainShapePreview(
   const { vertices, live, inference } = state.sketch
   const placed = vertices.map((v) => ({ x: v.x, y: v.y }))
   const box =
-    state.touchBox && state.sketch.drag
-      ? touchBoxPoints(state.touchBox, sample?.mmPerPixel ?? 0)
+    state.dragBox && state.sketch.drag
+      ? dragBoxPoints(state.dragBox, sample?.mmPerPixel ?? 0)
       : null
   const draft = chainShapeDraft(state, pageId, box ?? (live ? [...vertices, live] : vertices))
   const marks = inferenceMarks(inference, live)

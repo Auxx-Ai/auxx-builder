@@ -6,6 +6,7 @@
  * While dragging, browsers expose the files' MIME types only (`dataTransfer.items[i].type`), not
  * their names: the overlay guesses from those, and the drop decides from the names.
  */
+import { featureFlag } from '../../config/feature-flags'
 
 /**
  * What a dropped file is to the apps: a document file, a PDF, an image, or a takeoff program's
@@ -24,6 +25,8 @@ export type FileDropKind =
   | 'rvt'
   | 'rfa'
   | 'dwg'
+  /** An IFC building (`.ifc`, `.ifczip`), only while `ifcImport` is on. */
+  | 'ifc'
   /** A plain text file: only a Revit type catalog beside its `.rfa` is taken (DFE2). */
   | 'txt'
 
@@ -108,6 +111,7 @@ export function fileDropKind(file: DroppedFileInfo): FileDropKind | null {
   if (POINTS_NAME.test(name) || POINTS_TYPES.has(type)) return 'csv'
   if (name.endsWith('.rvt') || name.endsWith('.rte')) return 'rvt'
   if (name.endsWith('.rfa')) return 'rfa'
+  if (/\.ifc(zip)?$/.test(name) && featureFlag('ifcImport')) return 'ifc'
   if (name.endsWith('.txt')) return 'txt'
   return null
 }
@@ -160,7 +164,14 @@ export const guessDrag = (types: readonly string[]): DragGuess => types.map(gues
  * Revit projects and families, AutoCAD drawings), or any drag the browser lists no items for.
  */
 /** Kinds a browser lists with no or an unknown type while dragging. */
-const UNTYPED_KINDS: ReadonlySet<FileDropKind> = new Set(['auxx', 'takeoff', 'rvt', 'rfa', 'dwg'])
+const UNTYPED_KINDS: ReadonlySet<FileDropKind> = new Set([
+  'auxx',
+  'takeoff',
+  'rvt',
+  'rfa',
+  'dwg',
+  'ifc',
+])
 
 export function dragMayFit(accepts: readonly FileDropKind[], guess: DragGuess): boolean {
   if (!guess.length) return true

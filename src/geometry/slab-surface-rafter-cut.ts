@@ -20,6 +20,7 @@ import {
   type SlabSegment3,
   type SlabSurfaceInput,
 } from './slab-surface'
+import { hasSquareEdges, isSquareEdge } from './slab-surface-square-edges'
 import { addScaled, dot, sub, type Point2 } from './vec2'
 import type { Vec3 } from './vec3'
 
@@ -64,7 +65,7 @@ export function eaveCuts(prepared: Prepared, input: SlabSurfaceInput): Map<numbe
   const eaves = new Map<number, EaveCut>()
   prepared.eaves = eaves
   if (!prepared.usable || input.shape) return eaves
-  const requested =
+  const ofRoof =
     input.rafterCut && RAFTER_CUTS.includes(input.rafterCut) ? input.rafterCut : 'plumb'
   const above = positiveMm(input.rafterCutAboveMm)
   const thickness = positiveMm(input.thicknessMm) + above + positiveMm(input.rafterCutBelowMm)
@@ -78,9 +79,12 @@ export function eaveCuts(prepared: Prepared, input: SlabSurfaceInput): Map<numbe
     if (!top) continue
     const sin = Math.sin(under.slopeRadians),
       cos = Math.cos(under.slopeRadians)
+    // An edge's own square cut goes before the roof's, over the whole thickness.
+    const own = isSquareEdge(input, edge),
+      requested = own ? 'two-cut-square' : ofRoof
     const square = requested === 'two-cut-square'
     const full = square ? thickness : thickness / cos
-    const given = positiveMm(input.fasciaDepthMm)
+    const given = own ? 0 : positiveMm(input.fasciaDepthMm)
     const depthMm = requested === 'plumb' ? full : Math.min(given > 0 ? given : full, full)
     // A plumb two-cut as deep as the plumb height leaves no soffit: it is a plumb cut.
     const kind = requested === 'two-cut-plumb' && depthMm >= full - HEIGHT_EPS ? 'plumb' : requested
@@ -106,7 +110,8 @@ export function eaveCuts(prepared: Prepared, input: SlabSurfaceInput): Map<numbe
 
 /** The eaves a rafter cut changes; none for a plumb cut (the solid is then built as before). */
 export function activeEaveCuts(prepared: Prepared, input: SlabSurfaceInput): EaveCut[] {
-  if (!input.rafterCut || input.rafterCut === 'plumb' || input.shape || input.soffit) return []
+  if (input.shape || input.soffit) return []
+  if ((!input.rafterCut || input.rafterCut === 'plumb') && !hasSquareEdges(input)) return []
   return [...eaveCuts(prepared, input).values()].filter((cut) => cut.kind !== 'plumb')
 }
 

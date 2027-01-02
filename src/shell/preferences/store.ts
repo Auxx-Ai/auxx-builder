@@ -271,6 +271,11 @@ export interface PreferenceStore {
   subscribe(listener: () => void): () => void
   /** Reads storage again (another tab wrote it) and tells the subscribers. */
   reload(): void
+  /**
+   * Values this page uses whatever is saved, for a page with a look of its own (a shared design's);
+   * never written. They replace earlier ones; the result ends them.
+   */
+  pin(values: Partial<PreferenceValues>): () => void
 }
 
 export function createPreferenceStore(options: PreferenceStoreOptions = {}): PreferenceStore {
@@ -282,6 +287,7 @@ export function createPreferenceStore(options: PreferenceStoreOptions = {}): Pre
   const listeners = new Set<() => void>()
   let states = new Map<string, PreferenceState<unknown>>()
   let port: PreferenceSyncPort | null = null
+  let pinned: Partial<PreferenceValues> = {}
 
   const definitionOf = (id: string) => {
     const definition = preferenceDefinition(id)
@@ -350,6 +356,7 @@ export function createPreferenceStore(options: PreferenceStoreOptions = {}): Pre
       let state = states.get(key)
       if (!state) {
         state = resolvePreference(stored, definitionOf(id), app)
+        if (Object.hasOwn(pinned, id)) state = { ...state, value: pinned[id] }
         states.set(key, state)
       }
       return state as PreferenceState<PreferenceValues[typeof id]>
@@ -559,6 +566,15 @@ export function createPreferenceStore(options: PreferenceStoreOptions = {}): Pre
     reload() {
       stored = readStoredPreferences(storage, now).stored
       changed()
+    },
+    pin(values) {
+      pinned = values
+      changed()
+      return () => {
+        if (pinned !== values) return
+        pinned = {}
+        changed()
+      }
     },
   }
   return store

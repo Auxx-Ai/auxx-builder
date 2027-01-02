@@ -34,6 +34,7 @@ import { IN_APP_CORE_TOOLS } from '../../agent/core/in-app-tools'
 import {
   agentHostNames,
   agentTools,
+  agentToolsLoading,
   currentAgentHost,
   describeAgentTools,
   runAgentTool,
@@ -133,7 +134,13 @@ export function createEndpointTools(
   /** A kind's tools: the runner's, else the window's own. */
   const kindTools = async (kind: string): Promise<readonly ListedTool[]> => {
     const fromRunner = await runnerTools(kind)
-    return fromRunner.length ? fromRunner : registryTools(kind)
+    return fromRunner.length ? fromRunner : windowTools(kind)
+  }
+  /** `registryTools` with the open document's tools loaded; rejects when they cannot be. */
+  const windowTools = async (kind: string): Promise<readonly ListedTool[]> => {
+    const failed = await agentToolsLoading()
+    if (failed) throw new Error(failed)
+    return registryTools(kind)
   }
   const anyTool = (name: string) =>
     agentTools().some((tool) => tool.name === name && tool.documentKind === 'any')
@@ -157,7 +164,7 @@ export function createEndpointTools(
         })
         const fromRunner = await Promise.race([runnerTools(kind), late])
         clearTimeout(timer)
-        return [kind, fromRunner?.length ? fromRunner : registryTools(kind)] as const
+        return [kind, fromRunner?.length ? fromRunner : await windowTools(kind)] as const
       }),
     )
     for (const [kind, tools] of kinds) {
@@ -311,10 +318,21 @@ export function createEndpointTools(
     }
   }
 
+  /** Whether a call is for the open document: it names no document, or that one. */
+  const shown = (name: string, input: unknown, held: boolean): boolean => {
+    const inner = (input as { input?: unknown } | null | undefined)?.input
+    const documentId =
+      documentIdOf(input) ?? (name === CALL_DOCUMENT_TOOL ? documentIdOf(inner) : undefined)
+    return documentId === undefined ? !anyTool(name) : held || agentHostNames(documentId)
+  }
+
   return {
     listTools,
     async call(name, input, options = {}) {
       const held = options.held === true
+      // The shown design's tools may still load: what follows reads which tools it has.
+      const notLoaded = await agentToolsLoading()
+      if (notLoaded && shown(name, input, held)) return refuse(notLoaded)
       if (name === LIST_DOCUMENT_TOOLS) return listDocumentTools(input, held)
       if (name === CALL_DOCUMENT_TOOL) {
         const parsed = callDocumentToolInput.safeParse(input ?? {})

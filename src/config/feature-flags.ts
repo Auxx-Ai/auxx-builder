@@ -76,6 +76,14 @@ export const FEATURE_FLAGS = Object.freeze({
    */
   ifcExport: true,
   /**
+   * IFC import: a dropped or picked `.ifc` or `.ifczip` becomes native elements and meshes, and
+   * File › Import › IFC file…. On since December 31, 2026 (owner decision, gates `IFI-7` and
+   * `IFJ-14` accepted); `?flags=-ifcImport` turns it off in the browser.
+   */
+  ifcImport: true,
+  /** File › Export › 3D model… and the agent tool `export_3d_model`. */
+  model3dExport: true,
+  /**
    * Screen-detail feature tiers: small holes and parts drop by on-screen size in 3D views
    * (`features-10`, `features-25` beside FDS15's simplified level) and by zoom in plans
    * (`PlanScreenDetail`). Off since November 26, 2026: in a production build of a large design's
@@ -86,6 +94,13 @@ export const FEATURE_FLAGS = Object.freeze({
    * meshes). `?flags=screenDetailTiers` in the browser.
    */
   screenDetailTiers: false,
+  /**
+   * Share links: Share beside a cloud design's name, File › Share… and Workspace settings › General
+   * › Sharing. On since December 30, 2026 (owner decision); `?flags=-shareLinks` turns it off in
+   * the browser. The page a link opens and the server's routes do not ask it: turning it off leaves
+   * the links there are working.
+   */
+  shareLinks: true,
 })
 
 export type FeatureFlag = keyof typeof FEATURE_FLAGS
